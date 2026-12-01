@@ -110,7 +110,7 @@ ensureServer('ma-club', 'Мастерская', 'Музыка, творчест�
 if (!rooms[DEFAULT_ROOM]['игровая-комната'].length) {
   rooms[DEFAULT_ROOM]['игровая-комната'].push({
     author: 'СИСТЕМА GEEK', time: '00:00',
-    text: 'Добро пожаловать в GEEK // CYBER.NET! Темы, режим стримера, бинд микрофона и P2P-связь активны.'
+    text: 'Добро пожаловать в GEEK // CYBER.NET! Анимированные рамки, режим рации (Push-to-Talk), темы и P2P-связь активны.'
   });
 }
 
@@ -452,6 +452,8 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   @keyframes badgeFlow { 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
   @keyframes speakWave { 0%,100%{transform:scaleY(0.35);opacity:0.6;} 50%{transform:scaleY(1.15);opacity:1;} }
   @keyframes greenLightningRun { 0%{left:-45%;opacity:0;transform:skewX(-25deg) scaleY(0.9);} 15%{opacity:1;} 50%{opacity:1;transform:skewX(-25deg) scaleY(1.1);} 85%{opacity:1;} 100%{left:115%;opacity:0;transform:skewX(-25deg) scaleY(0.9);} }
+  @keyframes cyberBorderSpin { 0%{transform:translate(-50%,-50%) rotate(0deg);} 100%{transform:translate(-50%,-50%) rotate(360deg);} }
+  @keyframes cyberScanMove { 0%{transform:translateY(-100%);} 100%{transform:translateY(400%);} }
 
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html, body { font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif; background-color:var(--bg-darkest); background-image:var(--pcb); color:var(--text-main); width:100%; height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; user-select:none; overscroll-behavior:none; padding-top:env(safe-area-inset-top, 0px); }
@@ -477,178 +479,39 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   .cyber-badge.b-set2 { background-image:linear-gradient(90deg,#ff6a00,#fcee09,#00f0ff); color:#04120c; box-shadow:0 0 8px rgba(255,106,0,0.65); }
   .cyber-badge.b-set3 { background-image:linear-gradient(90deg,#ff003c,#ff5500,#ff003c); color:#fff; box-shadow:0 0 8px rgba(255,0,60,0.7); }
 
-  /* === ПРОФИЛЬ И РАМКИ КАК В DISCORD (ЧИСТЫЙ CSS, ИДЕАЛЬНАЯ ПОСАДКА) === */
-  @keyframes discordBorderGlow { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.25);} }
-  @keyframes discordParticles { 0%{background-position:0 0, 20px 40px;} 100%{background-position:0 -120px, 20px -80px;} }
+  /* === КАСТОМНЫЕ АНИМИРОВАННЫЕ РАМКИ ПРОФИЛЯ И АВАТАРА === */
+  .profile-surface { position:relative; background:#111214; border-radius:16px !important; padding:2.5px !important; overflow:hidden; box-shadow:0 16px 40px rgba(0,0,0,0.85); isolation:isolate; }
+  #preview-surface, .profile-slide-drawer .profile-surface { width:100% !important; max-width:340px !important; min-height:470px !important; height:auto !important; margin:0 auto !important; display:flex !important; flex-direction:column !important; }
+  .profile-surface[class*="theme-set"]::before { content:''; position:absolute; left:50%; top:50%; width:620px; height:620px; z-index:-1; animation:cyberBorderSpin 4.5s linear infinite; pointer-events:none; }
+  .profile-surface.theme-set1::before { background:conic-gradient(from 0deg, #00f0ff, #b829ff, #ff2a85, transparent 60%, #00f0ff); }
+  .profile-surface.theme-set2::before { background:conic-gradient(from 0deg, #fcee09, #ff7b00, #ff2a85, transparent 60%, #fcee09); }
+  .profile-surface.theme-set3::before { background:conic-gradient(from 0deg, #ff1e56, #00f0ff, #ff1e56, transparent 55%, #ff1e56); }
+  .profile-surface.theme-set1 { box-shadow:0 0 24px rgba(184,41,255,0.4); }
+  .profile-surface.theme-set2 { box-shadow:0 0 24px rgba(252,238,9,0.35); }
+  .profile-surface.theme-set3 { box-shadow:0 0 24px rgba(255,30,86,0.42); }
 
-  .profile-surface {
-    position:relative;
-    background:#111214;
-    border-radius:16px !important;
-    padding:2px !important;
-    overflow:hidden;
-    box-shadow:0 16px 40px rgba(0,0,0,0.85);
-    transition:0.25s;
-  }
-  #preview-surface, .profile-slide-drawer .profile-surface {
-    width:100% !important;
-    max-width:340px !important;
-    min-height:470px !important;
-    height:auto !important;
-    margin:0 auto !important;
-    display:flex !important;
-    flex-direction:column !important;
-  }
+  .profile-custom-bg { position:relative !important; width:100% !important; height:108px !important; border-radius:13.5px 13.5px 0 0 !important; background:linear-gradient(135deg, #1b2436, #0d1017); background-size:cover !important; background-position:center !important; flex-shrink:0; z-index:1; }
+  .profile-frame-overlay { position:absolute; inset:2.5px !important; border-radius:13.5px !important; overflow:hidden; pointer-events:none; z-index:8 !important; opacity:0; }
+  .profile-surface[class*="theme-set"] .profile-frame-overlay { opacity:1; }
+  .profile-surface[class*="theme-set"] .profile-frame-overlay::after { content:''; position:absolute; left:0; right:0; top:0; height:22%; animation:cyberScanMove 5.5s linear infinite; }
+  .profile-surface.theme-set1 .profile-frame-overlay::after { background:linear-gradient(180deg, transparent, rgba(0,240,255,0.12), transparent); }
+  .profile-surface.theme-set2 .profile-frame-overlay::after { background:linear-gradient(180deg, transparent, rgba(252,238,9,0.12), transparent); }
+  .profile-surface.theme-set3 .profile-frame-overlay::after { background:linear-gradient(180deg, transparent, rgba(255,30,86,0.14), transparent); }
 
-  /* Внешняя градиентная рамка по краю карточки (как в Discord Shop) */
-  .profile-surface.theme-set1 {
-    background:linear-gradient(160deg, #ff2a85, #b829ff, #00f0ff) !important;
-    box-shadow:0 0 26px rgba(184,41,255,0.45);
-  }
-  .profile-surface.theme-set2 {
-    background:linear-gradient(160deg, #fcee09, #ff9900, #ff2a85) !important;
-    box-shadow:0 0 26px rgba(252,238,9,0.38);
-  }
-  .profile-surface.theme-set3 {
-    background:linear-gradient(160deg, #00f0ff, #0066ff, #00ffcc) !important;
-    box-shadow:0 0 26px rgba(0,240,255,0.45);
-  }
-
-  /* Верхний баннер профиля */
-  .profile-custom-bg {
-    position:relative !important;
-    width:100% !important;
-    height:108px !important;
-    border-radius:14px 14px 0 0 !important;
-    background:linear-gradient(135deg, #23273a, #111214);
-    background-size:cover !important;
-    background-position:center !important;
-    flex-shrink:0;
-    z-index:1;
-  }
-
-  /* Полупрозрачный анимированный эффект по краям и вверху (как в Discord) */
-  .profile-frame-overlay {
-    position:absolute;
-    inset:2px !important;
-    border-radius:14px !important;
-    pointer-events:none;
-    z-index:8 !important;
-    opacity:0;
-    transition:opacity 0.25s;
-  }
-  .profile-surface.theme-set1 .profile-frame-overlay {
-    opacity:1;
-    background-image:
-      radial-gradient(2.5px 2.5px at 18% 12%, #ff55b8 50%, transparent 100%),
-      radial-gradient(3px 3px at 82% 18%, #00f0ff 50%, transparent 100%),
-      radial-gradient(2px 2px at 45% 8%, #fff 50%, transparent 100%),
-      radial-gradient(2.5px 2.5px at 90% 65%, #b829ff 50%, transparent 100%),
-      linear-gradient(180deg, rgba(184,41,255,0.22) 0%, transparent 38%, rgba(0,240,255,0.12) 100%);
-    animation:discordParticles 9s linear infinite;
-  }
-  .profile-surface.theme-set2 .profile-frame-overlay {
-    opacity:1;
-    background-image:
-      radial-gradient(2.5px 2.5px at 15% 10%, #fff3a1 50%, transparent 100%),
-      radial-gradient(3px 3px at 75% 14%, #fcee09 50%, transparent 100%),
-      radial-gradient(2px 2px at 50% 6%, #ffae00 50%, transparent 100%),
-      radial-gradient(2px 2px at 88% 72%, #fcee09 50%, transparent 100%),
-      linear-gradient(180deg, rgba(252,238,9,0.2) 0%, transparent 36%, rgba(255,153,0,0.12) 100%);
-    animation:discordParticles 8s linear infinite;
-  }
-  .profile-surface.theme-set3 .profile-frame-overlay {
-    opacity:1;
-    background-image:
-      radial-gradient(3px 3px at 22% 15%, #7ef9ff 50%, transparent 100%),
-      radial-gradient(4px 4px at 80% 22%, rgba(0,240,255,0.75) 45%, transparent 100%),
-      radial-gradient(2px 2px at 60% 10%, #fff 50%, transparent 100%),
-      radial-gradient(3px 3px at 12% 75%, #00f0ff 50%, transparent 100%),
-      linear-gradient(180deg, rgba(0,240,255,0.22) 0%, transparent 40%, rgba(0,102,255,0.14) 100%);
-    animation:discordParticles 7s linear infinite;
-  }
-
-  /* Внутреннее тело карточки (тёмный фон Discord #111214) */
-  .dp-body {
-    padding:0 16px 16px 16px !important;
-    border-radius:0 0 14px 14px !important;
-    position:relative;
-    z-index:6 !important;
-    flex:1;
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-    background:#111214;
-  }
-
-  /* Круглый аватар слева на стыке с баннером + декоративная рамка */
-  .cyber-diode-scene {
-    position:relative;
-    width:92px !important;
-    height:92px !important;
-    aspect-ratio:1 / 1 !important;
-    margin:-46px 0 2px 0 !important;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0 !important;
-    cursor:pointer;
-  }
-  .cds-user-core {
-    position:relative !important;
-    left:auto !important;
-    top:auto !important;
-    width:82px !important;
-    height:82px !important;
-    border-radius:50% !important;
-    clip-path:none !important;
-    background:#1e1f22;
-    background-size:cover !important;
-    background-position:center !important;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:22px;
-    font-weight:900;
-    color:#fff;
-    z-index:2;
-    border:5px solid #111214 !important;
-    box-shadow:none !important;
-    overflow:hidden;
-  }
-  /* Декоративное кольцо-рамка вокруг аватара */
+  .dp-body { padding:0 16px 16px 16px !important; border-radius:0 0 13.5px 13.5px !important; position:relative; z-index:6 !important; flex:1; display:flex; flex-direction:column; gap:10px; background:#111214; }
+  .cyber-diode-scene { position:relative; width:92px !important; height:92px !important; margin:-46px 0 2px 0 !important; border-radius:50%; padding:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0 !important; overflow:hidden; cursor:pointer; background:#111214; }
+  .profile-surface[class*="theme-set"] .cyber-diode-scene::before { content:''; position:absolute; left:50%; top:50%; width:140px; height:140px; animation:cyberBorderSpin 3s linear infinite; z-index:1; }
+  .profile-surface.theme-set1 .cyber-diode-scene::before { background:conic-gradient(#00f0ff, #b829ff, #ff2a85, #00f0ff); }
+  .profile-surface.theme-set2 .cyber-diode-scene::before { background:conic-gradient(#fcee09, #ff7b00, #ff2a85, #fcee09); }
+  .profile-surface.theme-set3 .cyber-diode-scene::before { background:conic-gradient(#ff1e56, #00f0ff, #ff1e56); }
+  .cds-user-core { position:relative !important; left:auto !important; top:auto !important; width:100% !important; height:100% !important; border-radius:50% !important; clip-path:none !important; background:#1e1f22; background-size:cover !important; background-position:center !important; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; color:#fff; z-index:2; border:4px solid #111214 !important; box-shadow:none !important; overflow:hidden; }
   .cds-frame-img { display:none !important; }
-  .profile-surface.theme-set1 .cyber-diode-scene::after,
-  .profile-surface.theme-set2 .cyber-diode-scene::after,
-  .profile-surface.theme-set3 .cyber-diode-scene::after {
-    content:'';
-    position:absolute;
-    inset:0;
-    border-radius:50%;
-    padding:3px;
-    -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite:xor;
-    mask-composite:exclude;
-    z-index:5;
-    pointer-events:none;
-    animation:discordBorderGlow 2.4s ease-in-out infinite;
-  }
-  .profile-surface.theme-set1 .cyber-diode-scene::after { background:linear-gradient(135deg, #ff2a85, #b829ff, #00f0ff); box-shadow:0 0 14px rgba(184,41,255,0.8); }
-  .profile-surface.theme-set2 .cyber-diode-scene::after { background:linear-gradient(135deg, #fcee09, #ff8800, #ff2a85); box-shadow:0 0 14px rgba(252,238,9,0.8); }
-  .profile-surface.theme-set3 .cyber-diode-scene::after { background:linear-gradient(135deg, #00f0ff, #0088ff, #7ef9ff); box-shadow:0 0 14px rgba(0,240,255,0.85); }
 
-  /* Ник, статус и внутренние блоки (как в Discord) */
   .dp-nick-line { display:flex; align-items:center; justify-content:flex-start; gap:7px; flex-wrap:wrap; text-align:left; }
-  .dp-nick { font-size:20px; font-weight:800; color:#f2f3f5; letter-spacing:0.2px; }
+  .dp-nick { font-size:20px; font-weight:800; color:#f2f3f5; }
   .dp-status { font-size:12.5px; color:#b5bac1; text-align:left; margin-top:-6px; }
-
-  .dp-sec {
-    background:#1e1f22 !important;
-    border:1px solid rgba(255,255,255,0.06) !important;
-    border-radius:10px;
-    padding:10px 12px !important;
-  }
-  .dp-sec-title { font-size:10px !important; font-weight:800; color:#b5bac1; margin-bottom:4px !important; text-transform:uppercase; letter-spacing:0.5px; }
+  .dp-sec { background:#1e1f22 !important; border:1px solid rgba(255,255,255,0.06) !important; border-radius:10px; padding:10px 12px !important; }
+  .dp-sec-title { font-size:10px !important; font-weight:800; color:#b5bac1; margin-bottom:4px !important; text-transform:uppercase; }
   .dp-bio { font-size:12.5px !important; line-height:1.4 !important; color:#dbdee1 !important; white-space:pre-wrap; max-height:60px; overflow-y:auto; }
   .dp-tags { display:flex; gap:5px; flex-wrap:wrap; margin-top:3px; }
   .dp-tag { background:#2b2d31; border:1px solid rgba(255,255,255,0.08); color:#f2f3f5; padding:2px 8px; border-radius:6px; font-size:10.5px; font-weight:600; }
@@ -1279,24 +1142,24 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
             <div><label class="field-label">Интересы (через запятую)</label><input type="text" id="prof-interests-inp" maxlength="140" oninput="updateProfilePreview()"></div>
             <div class="settings-grid-2">
               <div><label class="field-label">Цвет подсветки</label><div class="color-swatches"><div class="color-swatch" style="background:#00f0ff;" onclick="selectBannerColor('#00f0ff')"></div><div class="color-swatch" style="background:#ff2a85;" onclick="selectBannerColor('#ff2a85')"></div><div class="color-swatch" style="background:#10b981;" onclick="selectBannerColor('#10b981')"></div><div class="color-swatch" style="background:#fcee09;" onclick="selectBannerColor('#fcee09')"></div><div class="color-swatch" style="background:#b829ff;" onclick="selectBannerColor('#b829ff')"></div></div></div>
-              <div><label class="field-label">Цвет 6-угольника</label><div class="color-swatches"><div class="color-swatch" style="background:#3b82f6;" onclick="selectAvatarColor('#3b82f6')"></div><div class="color-swatch" style="background:#ff2a85;" onclick="selectAvatarColor('#ff2a85')"></div><div class="color-swatch" style="background:#00f0ff;" onclick="selectAvatarColor('#00f0ff')"></div><div class="color-swatch" style="background:#10b981;" onclick="selectAvatarColor('#10b981')"></div><div class="color-swatch" style="background:#b829ff;" onclick="selectAvatarColor('#b829ff')"></div></div></div>
+              <div><label class="field-label">Цвет аватара</label><div class="color-swatches"><div class="color-swatch" style="background:#3b82f6;" onclick="selectAvatarColor('#3b82f6')"></div><div class="color-swatch" style="background:#ff2a85;" onclick="selectAvatarColor('#ff2a85')"></div><div class="color-swatch" style="background:#00f0ff;" onclick="selectAvatarColor('#00f0ff')"></div><div class="color-swatch" style="background:#10b981;" onclick="selectAvatarColor('#10b981')"></div><div class="color-swatch" style="background:#b829ff;" onclick="selectAvatarColor('#b829ff')"></div></div></div>
             </div>
           </div>
         </div>
 
         <div class="settings-pane" id="pane-fx">
-          <div class="settings-head"><h3>✨ Эффекты (3 набора)</h3><button class="btn-login-mini" id="btn-disable-fx" onclick="selectEffectSet('')">Отключить</button></div>
+          <div class="settings-head"><h3>✨ Эффекты (3 анимированных набора)</h3><button class="btn-login-mini" id="btn-disable-fx" onclick="selectEffectSet('')">Отключить</button></div>
           <div class="fx-sets-grid">
             <div class="fx-bundle-card set1-card">
-              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-1"></div><div class="fxb-prof-thumb" style="background-position:0% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#00f0ff;">Набор 1: Люси Кушинада // Edgerunners S1</span><span class="cyber-badge b-set1">🌙 LUCY NET</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Неоновая рамка аватара с Люси + фиолетовая рамка профиля с Луной.</div></div></div>
+              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-1"></div><div class="fxb-prof-thumb" style="background-position:0% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#00f0ff;">Набор 1: Люси Кушинада // Edgerunners S1</span><span class="cyber-badge b-set1">🌙 LUCY NET</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Анимированный неоновый контур (бирюза + фиолетовый) + сканер-линия.</div></div></div>
               <button class="btn-cyan" id="btn-fx-set1" onclick="selectEffectSet('set1')">🎁 ЗАБРАТЬ</button>
             </div>
             <div class="fx-bundle-card set2-card">
-              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-2"></div><div class="fxb-prof-thumb" style="background-position:50% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#fcee09;">Набор 2: Edgerunners // Граффити «ОПАСНО»</span><span class="cyber-badge b-set2">⚠️ EDGERUN</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Огненно-жёлтая рамка аватара «CYBER» + граффити-рамка профиля.</div></div></div>
+              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-2"></div><div class="fxb-prof-thumb" style="background-position:50% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#fcee09;">Набор 2: Edgerunners // Граффити «ОПАСНО»</span><span class="cyber-badge b-set2">⚠️ EDGERUN</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Бегущий огненно-жёлтый неон по краю профиля и аватара.</div></div></div>
               <button class="btn-cyan" id="btn-fx-set2" onclick="selectEffectSet('set2')">🎁 ЗАБРАТЬ</button>
             </div>
             <div class="fx-bundle-card set3-card">
-              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-3"></div><div class="fxb-prof-thumb" style="background-position:100% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#ff4d79;">Набор 3: Джонни Сильверхенд // SAMURAI</span><span class="cyber-badge b-set3">🔥 SAMURAI</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Стальная рамка аватара «SAMURAI» + рамка профиля с цепями и гитарой.</div></div></div>
+              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-3"></div><div class="fxb-prof-thumb" style="background-position:100% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#ff4d79;">Набор 3: Джонни Сильверхенд // SAMURAI</span><span class="cyber-badge b-set3">🔥 SAMURAI</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Алый кибер-луч по границе профиля и вращающееся кольцо аватара.</div></div></div>
               <button class="btn-cyan" id="btn-fx-set3" onclick="selectEffectSet('set3')">🎁 ЗАБРАТЬ</button>
             </div>
           </div>
@@ -1305,7 +1168,7 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
         <div class="settings-pane" id="pane-keybinds">
           <div class="settings-head"><h3>⌨️ Горячие клавиши</h3><button class="btn-login-mini" onclick="resetKeybindsToDefault()">Сбросить</button></div>
           <div class="settings-card">
-            <div class="keybind-row"><div class="toggle-title">🎙️ Активация микрофона (1 клавиша)</div><button class="kb-btn" id="kb-btn-micToggle-2" onclick="startKeybindRecord('micToggle')">V</button></div>
+            <div class="keybind-row"><div class="toggle-title">📻 Активация микрофона / Рация (1 клавиша)</div><button class="kb-btn" id="kb-btn-micToggle-2" onclick="startKeybindRecord('micToggle')">V</button></div>
             <div class="keybind-row"><div class="toggle-title">🎤 Микрофон вкл/выкл (Mute)</div><button class="kb-btn" id="kb-btn-mute" onclick="startKeybindRecord('mute')"></button></div>
             <div class="keybind-row"><div class="toggle-title">🎧 Звук вкл/выкл (Deafen)</div><button class="kb-btn" id="kb-btn-deafen" onclick="startKeybindRecord('deafen')"></button></div>
             <div class="keybind-row"><div class="toggle-title">📷 Веб-камера</div><button class="kb-btn" id="kb-btn-cam" onclick="startKeybindRecord('cam')"></button></div>
@@ -1332,15 +1195,16 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
               <div><label class="field-label">Аудиовыход</label><select id="set-spk-select" onchange="onMediaDeviceSelectChange()"><option value="">Системный динамик по умолчанию</option></select></div>
             </div>
             <div class="settings-grid-2"><div><label class="field-label">Усиление микр.: <span id="lbl-mic-vol">100%</span></label><input type="range" class="cyber-range" id="set-mic-vol" min="0" max="200" value="100" oninput="onAudioSlidersChange()"></div><div><label class="field-label">Громкость: <span id="lbl-out-vol">100%</span></label><input type="range" class="cyber-range" id="set-out-vol" min="0" max="200" value="100" oninput="onAudioSlidersChange()"></div></div>
-            <div class="toggle-row">
-              <div>
-                <div class="toggle-title">🎙️ Активация микрофона одной клавишей (Переключатель)</div>
-                <div style="font-size:11px;color:var(--text-muted);">Нажмите 1 раз — микрофон включится, ещё раз — выключится</div>
-              </div>
-              <label class="cyber-switch"><input type="checkbox" id="chk-single-key-mic" checked onchange="toggleSingleKeyMic(this.checked)"><span class="cyber-slider"></span></label>
+            <div>
+              <label class="field-label">🎙️ Режим ввода микрофона</label>
+              <select id="sel-voice-mode" onchange="changeVoiceMode(this.value)">
+                <option value="vad">🔊 По голосу (микрофон всегда открыт)</option>
+                <option value="toggle">🔘 Переключатель (нажал — вкл/выкл)</option>
+                <option value="ptt">📻 Режим рации (говоришь, пока держишь клавишу)</option>
+              </select>
             </div>
             <div class="keybind-row" id="single-key-mic-row">
-              <div class="toggle-title" style="font-size:12px;">Клавиша переключения микрофона</div>
+              <div class="toggle-title" style="font-size:12px;">Клавиша активации / рации</div>
               <button class="kb-btn" id="kb-btn-micToggle" onclick="startKeybindRecord('micToggle')">V</button>
             </div>
             <div><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><label class="field-label">Тест микрофона</label><button class="btn-login-mini" id="btn-mic-test" onclick="toggleMicTest()">🎙️ ПРОВЕРИТЬ</button></div><div class="mic-meter-wrap"><div class="mic-meter-bar" id="mic-test-bar"></div></div></div>
@@ -1599,10 +1463,9 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   }
 
   function buildHeroHexMedallionHTML(letters, avaColor, setKey, statusCls, avaImg) {
-    const m = FX_SETS_META[setKey], innerHTML = buildAvatarInnerContent(letters, avaImg);
-    const bgStyle = 'font-size:18px;background:' + escapeHtml(avaColor || '#3b82f6') + ';';
-    if (!m) return '<div class="hex-wrap" style="width:84px;height:84px;"><div class="hex-border"><div class="hex-core" style="' + bgStyle + '">' + innerHTML + '</div></div>' + (statusCls ? '<span class="hex-status-dot ' + statusCls + '"></span>' : '') + '</div>';
-    return '<div class="cds-user-core" style="' + bgStyle + '">' + innerHTML + '</div><img class="cds-frame-img" src="' + m.frameImgUrl + '" alt="Frame">' + (statusCls ? '<span class="hex-status-dot ' + statusCls + '" style="right:14px;bottom:8px;"></span>' : '');
+    const innerHTML = buildAvatarInnerContent(letters, avaImg);
+    const bgStyle = 'font-size:20px;background:' + escapeHtml(avaColor || '#3b82f6') + ';';
+    return '<div class="cds-user-core" style="' + bgStyle + '">' + innerHTML + '</div>' + (statusCls ? '<span class="hex-status-dot ' + statusCls + '" style="right:6px;bottom:6px;z-index:6;"></span>' : '');
   }
 
   function detectFxSetFromInterests(raw) {
@@ -1632,7 +1495,7 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
     ['set1', 'set2', 'set3'].forEach(function (k, idx) {
       const b = document.getElementById('btn-fx-' + k); if (b) b.textContent = (cur === k) ? '✓ АКТИВЕН' : '🎁 ЗАБРАТЬ';
       const slot = document.getElementById('fx-demo-slot-' + (idx + 1));
-      if (slot) slot.innerHTML = '<div class="cyber-diode-scene" style="margin:0 !important;width:96px !important;height:96px !important;">' + buildHeroHexMedallionHTML(myNick.slice(0, 2).toUpperCase(), myProfile.avatarColor, k, '', myProfile.avatarImg) + '</div>';
+      if (slot) slot.innerHTML = '<div class="profile-surface theme-' + k + '" style="width:76px;height:76px;min-height:76px;border-radius:50% !important;padding:3px !important;"><div class="cds-user-core" style="border-width:3px !important;background:' + escapeHtml(myProfile.avatarColor || '#3b82f6') + ';">' + buildAvatarInnerContent(myNick.slice(0, 2).toUpperCase(), myProfile.avatarImg) + '</div></div>';
     });
     const dis = document.getElementById('btn-disable-fx'); if (dis) dis.style.display = cur ? 'inline-block' : 'none';
   }
@@ -1644,15 +1507,25 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   const DEFAULT_KEYBINDS = { mute: 'Alt+KeyM', deafen: 'Alt+KeyD', cam: 'Alt+KeyC', screen: 'Alt+KeyS', micToggle: 'KeyV' };
   let userKeybinds = Object.assign({}, DEFAULT_KEYBINDS);
   try { userKeybinds = Object.assign(userKeybinds, JSON.parse(localStorage.getItem('cyber_keybinds') || '{}')); } catch (e) {}
-  let recordingAction = null;
+  let recordingAction = null, pttActive = false;
 
   function formatKeybindCode(c) { return c ? String(c).replace('Key', '').replace('Digit', '').replace('Control', 'Ctrl') : 'Не назначено'; }
 
-  function toggleSingleKeyMic(val) {
-    appSettings.singleKeyMic = !!val;
+  function setMicEnabled(enabled) {
+    if (!localStream) return;
+    isMuted = !enabled;
+    localStream.getAudioTracks().forEach(function (t) { t.enabled = enabled; });
+    updateVoiceControlsUI();
+  }
+
+  function changeVoiceMode(mode) {
+    appSettings.voiceMode = ['vad', 'toggle', 'ptt'].includes(mode) ? mode : 'vad';
     try { localStorage.setItem('cyber_settings', JSON.stringify(appSettings)); } catch (e) {}
-    const row = document.getElementById('single-key-mic-row');
-    if (row) row.style.opacity = appSettings.singleKeyMic ? '1' : '0.45';
+    if (inVoice && localStream) {
+      if (appSettings.voiceMode === 'ptt') { pttActive = false; setMicEnabled(false); }
+      else if (appSettings.voiceMode === 'vad') { setMicEnabled(true); }
+    }
+    renderKeybindsUI();
   }
 
   function renderKeybindsUI() {
@@ -1665,12 +1538,13 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
         if (btn2) { btn2.textContent = label; btn2.classList.toggle('recording', recordingAction === act); }
       }
     });
-    const chk = document.getElementById('chk-single-key-mic');
-    if (chk) chk.checked = appSettings.singleKeyMic !== false;
+    const mode = appSettings.voiceMode || 'vad';
+    const sel = document.getElementById('sel-voice-mode');
+    if (sel) sel.value = mode;
     const row = document.getElementById('single-key-mic-row');
-    if (row) row.style.opacity = (appSettings.singleKeyMic !== false) ? '1' : '0.45';
+    if (row) row.style.opacity = (mode === 'vad') ? '0.45' : '1';
     const hint = document.getElementById('footer-keybind-hint');
-    if (hint) hint.textContent = 'МИКР: [' + formatKeybindCode(userKeybinds.micToggle) + '] • ЗВУК: [' + formatKeybindCode(userKeybinds.deafen) + '] • КАМЕРА: [' + formatKeybindCode(userKeybinds.cam) + ']';
+    if (hint) hint.textContent = (mode === 'ptt' ? 'РАЦИЯ (УДЕРЖАНИЕ): [' : 'МИКР: [') + formatKeybindCode(userKeybinds.micToggle) + '] • ЗВУК: [' + formatKeybindCode(userKeybinds.deafen) + ']';
   }
 
   function startKeybindRecord(act) { recordingAction = (recordingAction === act) ? null : act; renderKeybindsUI(); }
@@ -1682,7 +1556,7 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
     return p.join('+');
   }
 
-  let appSettings = Object.assign({ singleKeyMic: true, theme: 'cyber-cyan', appIcon: '⚡', streamerMode: false, showTime: true, showMedia: true, showSearch: true, msgGap: '8px', micDeviceId: '', spkDeviceId: '', camDeviceId: '', micVolume: 100, outVolume: 100, camRes: '720', noiseSuppression: true, echoCancellation: true, autoGainControl: true, compactChat: false, fontSize: '14px', soundMsg: true, soundVoice: true, filterSexual: true, filterGore: true, filterOutgoing: true, filterAction: 'block', customBlockedWords: '' }, JSON.parse(localStorage.getItem('cyber_settings') || '{}'));
+  let appSettings = Object.assign({ voiceMode: 'vad', theme: 'cyber-cyan', appIcon: '⚡', streamerMode: false, showTime: true, showMedia: true, showSearch: true, msgGap: '8px', micDeviceId: '', spkDeviceId: '', camDeviceId: '', micVolume: 100, outVolume: 100, camRes: '720', noiseSuppression: true, echoCancellation: true, autoGainControl: true, compactChat: false, fontSize: '14px', soundMsg: true, soundVoice: true, filterSexual: true, filterGore: true, filterOutgoing: true, filterAction: 'block', customBlockedWords: '' }, JSON.parse(localStorage.getItem('cyber_settings') || '{}'));
   let localVault = Object.assign({ knownUsers: {}, friends: [], incoming: [], outgoing: [], servers: [], messages: {} }, JSON.parse(localStorage.getItem('cyber_vault_v1') || '{}'));
 
   function saveLocalVault() {
@@ -2173,8 +2047,7 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
     document.getElementById('chat-input').placeholder = 'Написать в #' + ch + '...';
     document.querySelectorAll('.ch-btn').forEach(function (i) { i.classList.toggle('active', !activeDmPartner && i.getAttribute('data-ch') === ch); });
   }
-
-  async function switchServer(roomId) {
+async function switchServer(roomId) {
     const clean = String(roomId || '').trim();
     activeDmPartner = null; isFriendsHubMode = false; document.body.classList.remove('friends-hub-active');
     const subLbl = document.getElementById('srv-sub-label'); if (subLbl) subLbl.textContent = 'ОТКРЫТЫЙ УЗЕЛ';
@@ -2553,6 +2426,7 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
         const newSt = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: mSel.value } } }), newTrack = newSt.getAudioTracks()[0];
         if (localStream && newTrack) {
           localStream.getAudioTracks().forEach(function (t) { t.stop(); localStream.removeTrack(t); }); localStream.addTrack(newTrack);
+          if (isMuted) newTrack.enabled = false;
           attachVoiceActivityDetector('local', localStream, function () { return myNick; });
           Object.values(activeAudioCalls).forEach(function (call) {
             if (call && call.peerConnection) { const sender = call.peerConnection.getSenders().find(function (s) { return s.track && s.track.kind === 'audio'; }); if (sender) sender.replaceTrack(newTrack); }
@@ -2816,6 +2690,10 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
       const micId = appSettings.micDeviceId || '';
       rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: micId ? { exact: micId } : undefined, echoCancellation: appSettings.echoCancellation !== false, noiseSuppression: appSettings.noiseSuppression !== false, autoGainControl: appSettings.autoGainControl !== false } });
       localStream = rawMicStream; isMuted = false;
+      if (appSettings.voiceMode === 'ptt') {
+        isMuted = true;
+        localStream.getAudioTracks().forEach(function (t) { t.enabled = false; });
+      }
     } catch (e) { localStream = (new (window.AudioContext || window.webkitAudioContext)()).createMediaStreamDestination().stream; isMuted = true; }
     inVoice = true; activeVoiceRoom = activeVoiceRoom || currentRoom;
     if (appSettings.soundVoice) playUiBeep(720, 0.08);
@@ -2849,7 +2727,7 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
 
   async function toggleVoiceCall() {
     if (inVoice) {
-      inDirectCall = false; directCallPartner = null;
+      inDirectCall = false; directCallPartner = null; pttActive = false;
       if (inScreen) stopScreenShare(true); if (inWebcam) stopWebcam(true);
       await postVoiceState({ inVoice: false, inScreen: false, inCam: false, peerId: myPeerId, voiceRoom: activeVoiceRoom });
       if (rawMicStream) rawMicStream.getTracks().forEach(function (t) { t.stop(); });
@@ -3021,21 +2899,48 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
       e.preventDefault(); e.stopPropagation();
       if (e.key === 'Escape') { recordingAction = null; renderKeybindsUI(); return; }
       const combo = eventToComboString(e);
-      if (combo && !['Ctrl', 'Alt', 'Shift'].includes(combo)) { userKeybinds[recordingAction] = combo; try { localStorage.setItem('cyber_keybinds', JSON.stringify(userKeybinds)); } catch (err) {} recordingAction = null; renderKeybindsUI(); }
+      if (combo && !['Ctrl', 'Alt', 'Shift'].includes(combo)) {
+        userKeybinds[recordingAction] = combo;
+        try { localStorage.setItem('cyber_keybinds', JSON.stringify(userKeybinds)); } catch (err) {}
+        recordingAction = null; renderKeybindsUI();
+      }
       return;
     }
     if (e.key === 'Escape') { closeSettingsModal(); closeServerSettingsModal(); closeViewProfileModal(); closeInviteModal(); closeMobileDrawers(); return; }
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.repeat) return;
+
     const pressed = eventToComboString(e); if (!pressed) return;
-    if (appSettings.singleKeyMic !== false && pressed === userKeybinds.micToggle) {
+    const vMode = appSettings.voiceMode || 'vad';
+
+    if (vMode === 'ptt' && pressed === userKeybinds.micToggle) {
       e.preventDefault();
-      if (inVoice) toggleMute(); else toggleVoiceCall();
-    } else if (pressed === userKeybinds.mute) { e.preventDefault(); if (inVoice) toggleMute(); else toggleVoiceCall(); }
+      if (!inVoice) { ensureVoiceConnected(); return; }
+      if (!pttActive) { pttActive = true; setMicEnabled(true); playUiBeep(680, 0.04); }
+      return;
+    }
+    if (vMode === 'toggle' && pressed === userKeybinds.micToggle) {
+      e.preventDefault(); if (inVoice) toggleMute(); else toggleVoiceCall(); return;
+    }
+    if (pressed === userKeybinds.mute) { e.preventDefault(); if (inVoice) toggleMute(); else toggleVoiceCall(); }
     else if (pressed === userKeybinds.deafen) { e.preventDefault(); if (inVoice) toggleDeafen(); }
     else if (pressed === userKeybinds.cam) { e.preventDefault(); toggleWebcam(); }
     else if (pressed === userKeybinds.screen) { e.preventDefault(); toggleScreenShare(); }
+  });
+
+  document.addEventListener('keyup', function (e) {
+    if ((appSettings.voiceMode || 'vad') !== 'ptt' || !pttActive) return;
+    const targetKey = String(userKeybinds.micToggle || '').split('+').pop();
+    if (e.code === targetKey || eventToComboString(e) === userKeybinds.micToggle) {
+      pttActive = false;
+      setMicEnabled(false);
+      playUiBeep(380, 0.04);
+    }
+  });
+
+  window.addEventListener('blur', function () {
+    if (pttActive) { pttActive = false; setMicEnabled(false); }
   });
 
   setInterval(async function () {
