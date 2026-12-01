@@ -110,7 +110,7 @@ ensureServer('ma-club', 'Мастерская', 'Музыка, творчест�
 if (!rooms[DEFAULT_ROOM]['игровая-комната'].length) {
   rooms[DEFAULT_ROOM]['игровая-комната'].push({
     author: 'СИСТЕМА GEEK', time: '00:00',
-    text: 'Добро пожаловать в GEEK // CYBER.NET! Анимированные рамки, режим рации (Push-to-Talk), темы и P2P-связь активны.'
+    text: 'Добро пожаловать в GEEK // CYBER.NET! Звук через TURN, анимированные рамки, режим рации (Push-to-Talk) и темы активны.'
   });
 }
 
@@ -453,7 +453,9 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   @keyframes speakWave { 0%,100%{transform:scaleY(0.35);opacity:0.6;} 50%{transform:scaleY(1.15);opacity:1;} }
   @keyframes greenLightningRun { 0%{left:-45%;opacity:0;transform:skewX(-25deg) scaleY(0.9);} 15%{opacity:1;} 50%{opacity:1;transform:skewX(-25deg) scaleY(1.1);} 85%{opacity:1;} 100%{left:115%;opacity:0;transform:skewX(-25deg) scaleY(0.9);} }
   @keyframes cyberBorderSpin { 0%{transform:translate(-50%,-50%) rotate(0deg);} 100%{transform:translate(-50%,-50%) rotate(360deg);} }
-  @keyframes cyberScanMove { 0%{transform:translateY(-100%);} 100%{transform:translateY(400%);} }
+  @keyframes petalFall { 0%{background-position:top right, 0 0;} 100%{background-position:top right, -40px 260px;} }
+  @keyframes bulbBlink { 0%,100%{opacity:0.88;filter:brightness(1);} 50%{opacity:1;filter:brightness(1.35);} }
+  @keyframes boltFlash { 0%,88%,100%{opacity:0.75;} 92%{opacity:1;filter:drop-shadow(0 0 8px #00f0ff);} 96%{opacity:0.4;} }
 
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html, body { font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif; background-color:var(--bg-darkest); background-image:var(--pcb); color:var(--text-main); width:100%; height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; user-select:none; overscroll-behavior:none; padding-top:env(safe-area-inset-top, 0px); }
@@ -475,35 +477,52 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   .hex-status-dot.invisible,.hex-status-dot.offline,.hex-status-dot.off { background:var(--text-dim); }
 
   .cyber-badge { display:inline-flex; align-items:center; gap:3px; padding:1.5px 6px; border-radius:4px; font-size:9px; font-weight:900; letter-spacing:0.5px; text-transform:uppercase; white-space:nowrap; flex-shrink:0; background-size:200% 200%; animation:badgeFlow 2.5s ease infinite; }
-  .cyber-badge.b-set1 { background-image:linear-gradient(90deg,#ff2a85,#00f0ff,#ff2a85); color:#fff; box-shadow:0 0 8px rgba(0,240,255,0.6); }
+  .cyber-badge.b-set1 { background-image:linear-gradient(90deg,#ff2a85,#ff99c8,#ff2a85); color:#fff; box-shadow:0 0 8px rgba(255,42,133,0.6); }
   .cyber-badge.b-set2 { background-image:linear-gradient(90deg,#ff6a00,#fcee09,#00f0ff); color:#04120c; box-shadow:0 0 8px rgba(255,106,0,0.65); }
-  .cyber-badge.b-set3 { background-image:linear-gradient(90deg,#ff003c,#ff5500,#ff003c); color:#fff; box-shadow:0 0 8px rgba(255,0,60,0.7); }
+  .cyber-badge.b-set3 { background-image:linear-gradient(90deg,#00f0ff,#ff1e56,#00f0ff); color:#fff; box-shadow:0 0 8px rgba(0,240,255,0.7); }
 
-  /* === КАСТОМНЫЕ АНИМИРОВАННЫЕ РАМКИ ПРОФИЛЯ И АВАТАРА === */
+  /* === КАСТОМНЫЕ АНИМИРОВАННЫЕ РАМКИ ПРОФИЛЯ С SVG-ИЛЛЮСТРАЦИЯМИ === */
   .profile-surface { position:relative; background:#111214; border-radius:16px !important; padding:2.5px !important; overflow:hidden; box-shadow:0 16px 40px rgba(0,0,0,0.85); isolation:isolate; }
   #preview-surface, .profile-slide-drawer .profile-surface { width:100% !important; max-width:340px !important; min-height:470px !important; height:auto !important; margin:0 auto !important; display:flex !important; flex-direction:column !important; }
   .profile-surface[class*="theme-set"]::before { content:''; position:absolute; left:50%; top:50%; width:620px; height:620px; z-index:-1; animation:cyberBorderSpin 4.5s linear infinite; pointer-events:none; }
-  .profile-surface.theme-set1::before { background:conic-gradient(from 0deg, #00f0ff, #b829ff, #ff2a85, transparent 60%, #00f0ff); }
-  .profile-surface.theme-set2::before { background:conic-gradient(from 0deg, #fcee09, #ff7b00, #ff2a85, transparent 60%, #fcee09); }
-  .profile-surface.theme-set3::before { background:conic-gradient(from 0deg, #ff1e56, #00f0ff, #ff1e56, transparent 55%, #ff1e56); }
-  .profile-surface.theme-set1 { box-shadow:0 0 24px rgba(184,41,255,0.4); }
+  .profile-surface.theme-set1::before { background:conic-gradient(from 0deg, #ff99c8, #ff2a85, #b829ff, transparent 60%, #ff99c8); }
+  .profile-surface.theme-set2::before { background:conic-gradient(from 0deg, #fcee09, #ff7b00, #00f0ff, transparent 60%, #fcee09); }
+  .profile-surface.theme-set3::before { background:conic-gradient(from 0deg, #00f0ff, #ff1e56, #00f0ff, transparent 55%, #00f0ff); }
+  .profile-surface.theme-set1 { box-shadow:0 0 24px rgba(255,42,133,0.4); }
   .profile-surface.theme-set2 { box-shadow:0 0 24px rgba(252,238,9,0.35); }
-  .profile-surface.theme-set3 { box-shadow:0 0 24px rgba(255,30,86,0.42); }
+  .profile-surface.theme-set3 { box-shadow:0 0 24px rgba(0,240,255,0.42); }
 
   .profile-custom-bg { position:relative !important; width:100% !important; height:108px !important; border-radius:13.5px 13.5px 0 0 !important; background:linear-gradient(135deg, #1b2436, #0d1017); background-size:cover !important; background-position:center !important; flex-shrink:0; z-index:1; }
-  .profile-frame-overlay { position:absolute; inset:2.5px !important; border-radius:13.5px !important; overflow:hidden; pointer-events:none; z-index:8 !important; opacity:0; }
+  .profile-frame-overlay { position:absolute; inset:2.5px !important; border-radius:13.5px !important; overflow:hidden; pointer-events:none; z-index:8 !important; opacity:0; background-repeat:no-repeat; }
   .profile-surface[class*="theme-set"] .profile-frame-overlay { opacity:1; }
-  .profile-surface[class*="theme-set"] .profile-frame-overlay::after { content:''; position:absolute; left:0; right:0; top:0; height:22%; animation:cyberScanMove 5.5s linear infinite; }
-  .profile-surface.theme-set1 .profile-frame-overlay::after { background:linear-gradient(180deg, transparent, rgba(0,240,255,0.12), transparent); }
-  .profile-surface.theme-set2 .profile-frame-overlay::after { background:linear-gradient(180deg, transparent, rgba(252,238,9,0.12), transparent); }
-  .profile-surface.theme-set3 .profile-frame-overlay::after { background:linear-gradient(180deg, transparent, rgba(255,30,86,0.14), transparent); }
+
+  .profile-surface.theme-set1 .profile-frame-overlay {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 160'%3E%3Cpath d='M340 10 Q270 25 215 15 Q175 10 140 32' stroke='%235c2a3a' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M260 20 Q245 55 210 68' stroke='%235c2a3a' stroke-width='3' fill='none'/%3E%3Cg fill='%23ff99c8'%3E%3Ccircle cx='315' cy='18' r='11'/%3E%3Ccircle cx='295' cy='28' r='9' fill='%23ffc8dd'/%3E%3Ccircle cx='265' cy='20' r='12'/%3E%3Ccircle cx='235' cy='16' r='10' fill='%23ff70a6'/%3E%3Ccircle cx='210' cy='66' r='9' fill='%23ffc8dd'/%3E%3Ccircle cx='185' cy='24' r='8'/%3E%3Ccircle cx='150' cy='30' r='10' fill='%23ffc8dd'/%3E%3C/g%3E%3Cg fill='%23ff2a85'%3E%3Ccircle cx='315' cy='18' r='3'/%3E%3Ccircle cx='265' cy='20' r='3.5'/%3E%3Ccircle cx='235' cy='16' r='3'/%3E%3Ccircle cx='150' cy='30' r='3'/%3E%3C/g%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cellipse cx='25' cy='20' rx='6' ry='3.5' transform='rotate(35 25 20)' fill='%23ff99c8' fill-opacity='0.75'/%3E%3Cellipse cx='85' cy='55' rx='5' ry='3' transform='rotate(-25 85 55)' fill='%23ffc8dd' fill-opacity='0.7'/%3E%3Cellipse cx='50' cy='95' rx='6' ry='3' transform='rotate(50 50 95)' fill='%23ff70a6' fill-opacity='0.65'/%3E%3C/svg%3E");
+    background-size:100% auto, 140px 140px;
+    background-position:top right, 0 0;
+    background-repeat:no-repeat, repeat;
+    animation:petalFall 10s linear infinite;
+  }
+  .profile-surface.theme-set2 .profile-frame-overlay {
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 120'%3E%3Cpath d='M0 12 Q85 58 170 22 Q255 62 340 14' stroke='%23222' stroke-width='3' fill='none'/%3E%3Ccircle cx='42' cy='30' r='7' fill='%23ff2a85'/%3E%3Ccircle cx='95' cy='40' r='7' fill='%2300f0ff'/%3E%3Ccircle cx='148' cy='27' r='7' fill='%23fcee09'/%3E%3Ccircle cx='202' cy='34' r='7' fill='%23ff2a85'/%3E%3Ccircle cx='258' cy='42' r='7' fill='%2300f0ff'/%3E%3Ccircle cx='308' cy='26' r='7' fill='%23fcee09'/%3E%3C/svg%3E");
+    background-size:100% auto;
+    background-position:top center;
+    animation:bulbBlink 2.2s ease-in-out infinite;
+  }
+  .profile-surface.theme-set3 .profile-frame-overlay {
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 470'%3E%3Cpath d='M12 10 L35 55 L18 60 L48 115' stroke='%2300f0ff' stroke-width='3' fill='none' stroke-linejoin='round'/%3E%3Cpath d='M328 15 L300 62 L316 68 L285 125' stroke='%23ff1e56' stroke-width='3' fill='none' stroke-linejoin='round'/%3E%3Cpath d='M10 340 L34 385 L18 392 L40 445' stroke='%2300f0ff' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='310' cy='240' r='6' fill='none' stroke='%2300f0ff' stroke-width='2'/%3E%3Ccircle cx='28' cy='210' r='5' fill='none' stroke='%23ff1e56' stroke-width='2'/%3E%3C/svg%3E");
+    background-size:100% 100%;
+    animation:boltFlash 3s linear infinite;
+  }
 
   .dp-body { padding:0 16px 16px 16px !important; border-radius:0 0 13.5px 13.5px !important; position:relative; z-index:6 !important; flex:1; display:flex; flex-direction:column; gap:10px; background:#111214; }
   .cyber-diode-scene { position:relative; width:92px !important; height:92px !important; margin:-46px 0 2px 0 !important; border-radius:50%; padding:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0 !important; overflow:hidden; cursor:pointer; background:#111214; }
   .profile-surface[class*="theme-set"] .cyber-diode-scene::before { content:''; position:absolute; left:50%; top:50%; width:140px; height:140px; animation:cyberBorderSpin 3s linear infinite; z-index:1; }
-  .profile-surface.theme-set1 .cyber-diode-scene::before { background:conic-gradient(#00f0ff, #b829ff, #ff2a85, #00f0ff); }
-  .profile-surface.theme-set2 .cyber-diode-scene::before { background:conic-gradient(#fcee09, #ff7b00, #ff2a85, #fcee09); }
-  .profile-surface.theme-set3 .cyber-diode-scene::before { background:conic-gradient(#ff1e56, #00f0ff, #ff1e56); }
+  .profile-surface.theme-set1 .cyber-diode-scene::before { background:conic-gradient(#ff99c8, #ff2a85, #b829ff, #ff99c8); }
+  .profile-surface.theme-set2 .cyber-diode-scene::before { background:conic-gradient(#fcee09, #ff7b00, #00f0ff, #fcee09); }
+  .profile-surface.theme-set3 .cyber-diode-scene::before { background:conic-gradient(#00f0ff, #ff1e56, #00f0ff); }
   .cds-user-core { position:relative !important; left:auto !important; top:auto !important; width:100% !important; height:100% !important; border-radius:50% !important; clip-path:none !important; background:#1e1f22; background-size:cover !important; background-position:center !important; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:900; color:#fff; z-index:2; border:4px solid #111214 !important; box-shadow:none !important; overflow:hidden; }
   .cds-frame-img { display:none !important; }
 
@@ -794,12 +813,11 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
 
   .fx-sets-grid { display:flex; flex-direction:column; gap:14px; }
   .fx-bundle-card { border-radius:12px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:14px; border:1.5px solid var(--border); background:rgba(5,10,18,0.94); }
-  .fx-bundle-card.set1-card { border-color:#00f0ff; box-shadow:0 0 20px rgba(255,42,133,0.28); background:linear-gradient(135deg,rgba(255,42,133,0.18),rgba(0,240,255,0.12),rgba(5,10,18,0.96)); }
-  .fx-bundle-card.set2-card { border-color:#ff7b00; box-shadow:0 0 20px rgba(255,123,0,0.28); background:linear-gradient(135deg,rgba(255,123,0,0.18),rgba(0,240,255,0.12),rgba(5,10,18,0.96)); }
-  .fx-bundle-card.set3-card { border-color:#ff003c; box-shadow:0 0 20px rgba(255,0,60,0.28); background:linear-gradient(135deg,rgba(255,0,60,0.2),rgba(0,240,255,0.1),rgba(5,10,18,0.96)); }
+  .fx-bundle-card.set1-card { border-color:#ff2a85; box-shadow:0 0 20px rgba(255,42,133,0.28); background:linear-gradient(135deg,rgba(255,42,133,0.18),rgba(255,153,200,0.1),rgba(5,10,18,0.96)); }
+  .fx-bundle-card.set2-card { border-color:#fcee09; box-shadow:0 0 20px rgba(252,238,9,0.24); background:linear-gradient(135deg,rgba(252,238,9,0.16),rgba(0,240,255,0.1),rgba(5,10,18,0.96)); }
+  .fx-bundle-card.set3-card { border-color:#00f0ff; box-shadow:0 0 20px rgba(0,240,255,0.28); background:linear-gradient(135deg,rgba(0,240,255,0.18),rgba(255,30,86,0.12),rgba(5,10,18,0.96)); }
   .fxb-left { display:flex; align-items:center; gap:14px; min-width:0; flex:1; }
   .fxb-preview-pair { display:flex; align-items:center; gap:10px; flex-shrink:0; }
-  .fxb-prof-thumb { width:72px !important; height:103px !important; aspect-ratio:360 / 515 !important; border-radius:8px; border:1px solid rgba(255,255,255,0.2); background-image:url('/profile_frames_3sets.jpg'); background-repeat:no-repeat; background-size:300% 100% !important; flex-shrink:0 !important; }
 
   .keybind-row { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:#040810; border:1px solid var(--border); border-radius:6px; gap:10px; flex-wrap:wrap; }
   .kb-btn { background:#0d1829; border:1px solid var(--cyan-border); color:var(--brand); font-family:monospace; font-size:12px; font-weight:800; padding:6px 14px; border-radius:5px; cursor:pointer; min-width:130px; text-align:center; }
@@ -1148,18 +1166,18 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
         </div>
 
         <div class="settings-pane" id="pane-fx">
-          <div class="settings-head"><h3>✨ Эффекты (3 анимированных набора)</h3><button class="btn-login-mini" id="btn-disable-fx" onclick="selectEffectSet('')">Отключить</button></div>
+          <div class="settings-head"><h3>✨ Эффекты (3 кастомных набора)</h3><button class="btn-login-mini" id="btn-disable-fx" onclick="selectEffectSet('')">Отключить</button></div>
           <div class="fx-sets-grid">
             <div class="fx-bundle-card set1-card">
-              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-1"></div><div class="fxb-prof-thumb" style="background-position:0% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#00f0ff;">Набор 1: Люси Кушинада // Edgerunners S1</span><span class="cyber-badge b-set1">🌙 LUCY NET</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Анимированный неоновый контур (бирюза + фиолетовый) + сканер-линия.</div></div></div>
+              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-1"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#ff99c8;">Набор 1: Неон-Сакура</span><span class="cyber-badge b-set1">🌸 SAKURA</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Цветущая ветка сакуры, падающие лепестки и розово-фиолетовый неон.</div></div></div>
               <button class="btn-cyan" id="btn-fx-set1" onclick="selectEffectSet('set1')">🎁 ЗАБРАТЬ</button>
             </div>
             <div class="fx-bundle-card set2-card">
-              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-2"></div><div class="fxb-prof-thumb" style="background-position:50% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#fcee09;">Набор 2: Edgerunners // Граффити «ОПАСНО»</span><span class="cyber-badge b-set2">⚠️ EDGERUN</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Бегущий огненно-жёлтый неон по краю профиля и аватара.</div></div></div>
+              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-2"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#fcee09;">Набор 2: Кибер-Гирлянда</span><span class="cyber-badge b-set2">💡 CYBER LIGHTS</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Неоновые лампочки по верхнему краю профиля и золотой контур.</div></div></div>
               <button class="btn-cyan" id="btn-fx-set2" onclick="selectEffectSet('set2')">🎁 ЗАБРАТЬ</button>
             </div>
             <div class="fx-bundle-card set3-card">
-              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-3"></div><div class="fxb-prof-thumb" style="background-position:100% 0%;"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#ff4d79;">Набор 3: Джонни Сильверхенд // SAMURAI</span><span class="cyber-badge b-set3">🔥 SAMURAI</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Алый кибер-луч по границе профиля и вращающееся кольцо аватара.</div></div></div>
+              <div class="fxb-left"><div class="fxb-preview-pair"><div id="fx-demo-slot-3"></div></div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:900;color:#00f0ff;">Набор 3: Шторм и Молнии</span><span class="cyber-badge b-set3">⚡ STORM</span></div><div style="font-size:12px;color:var(--text-normal);margin-top:4px;">Вспышки электрических молний, энерго-сферы и бирюзово-алый луч.</div></div></div>
               <button class="btn-cyan" id="btn-fx-set3" onclick="selectEffectSet('set3')">🎁 ЗАБРАТЬ</button>
             </div>
           </div>
@@ -1404,9 +1422,9 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   function updateBrowserUrl() { try { window.history.replaceState({}, '', window.location.pathname + '?room=' + encodeURIComponent(currentRoom) + '&channel=' + encodeURIComponent(currentChannel)); } catch (e) {} }
 
   const FX_SETS_META = {
-    set1: { code: '⚡FX:SET1', avaClass: 'fx-set1', badgeClass: 'b-set1', badgeText: '🌙 LUCY NET', surfaceClass: 'theme-set1', frameImgUrl: '/variant1_lucy_avatar_frame.jpg', title: 'Набор 1: Люси Кушинада // Edgerunners S1' },
-    set2: { code: '⚡FX:SET2', avaClass: 'fx-set2', badgeClass: 'b-set2', badgeText: '⚠️ EDGERUN', surfaceClass: 'theme-set2', frameImgUrl: '/variant2_edgerunner_avatar_frame.jpg', title: 'Набор 2: Edgerunners // Граффити «ОПАСНО»' },
-    set3: { code: '⚡FX:SET3', avaClass: 'fx-set3', badgeClass: 'b-set3', badgeText: '🔥 SAMURAI', surfaceClass: 'theme-set3', frameImgUrl: '/variant3_johnny_avatar_frame.jpg', title: 'Набор 3: Джонни Сильверхенд // SAMURAI' }
+    set1: { code: '⚡FX:SET1', avaClass: 'fx-set1', badgeClass: 'b-set1', badgeText: '🌸 SAKURA', surfaceClass: 'theme-set1', frameImgUrl: '/variant1_lucy_avatar_frame.jpg', title: 'Набор 1: Неон-Сакура' },
+    set2: { code: '⚡FX:SET2', avaClass: 'fx-set2', badgeClass: 'b-set2', badgeText: '💡 CYBER LIGHTS', surfaceClass: 'theme-set2', frameImgUrl: '/variant2_edgerunner_avatar_frame.jpg', title: 'Набор 2: Кибер-Гирлянда' },
+    set3: { code: '⚡FX:SET3', avaClass: 'fx-set3', badgeClass: 'b-set3', badgeText: '⚡ STORM', surfaceClass: 'theme-set3', frameImgUrl: '/variant3_johnny_avatar_frame.jpg', title: 'Набор 3: Шторм и Молнии' }
   };
 
   let myProfile = { bio: '', interests: '', customStatus: '', presence: 'online', bannerColor: '#00f0ff', avatarColor: '#3b82f6', fxSet: 'set1', avatarImg: '', bannerImg: '' };
@@ -1602,7 +1620,7 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   let inVoice = false, inScreen = false, inWebcam = false, isMuted = false, isDeafened = false;
   let activeVoiceRoom = null, activeAudioCalls = {}, screenCalls = {}, camCalls = {}, speakingAnalysers = {};
   let incomingCallData = null, ringtoneTimer = null;
-  let isFriendsHubMode = false, activeDmPartner = null, dmConversations = {}, peerVolumes = {}, peerGainNodes = {};
+  let isFriendsHubMode = false, activeDmPartner = null, dmConversations = {}, peerVolumes = {};
   try { peerVolumes = JSON.parse(localStorage.getItem('geek_peer_volumes') || '{}'); } catch (e) {}
   let inDirectCall = false, directCallPartner = null;
   let myPid = null, lastMembers = [], social = { friends: [], incoming: [], outgoing: [], servers: [] };
@@ -1850,10 +1868,14 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
 
   function applyIndividualPeerVolume(peerId, userPid) {
     const volPercent = (userPid && peerVolumes[userPid] !== undefined) ? Number(peerVolumes[userPid]) : 100;
-    const masterOut = isDeafened ? 0 : ((appSettings.outVolume || 100) / 100), effective = (volPercent / 100) * masterOut;
+    const masterOut = isDeafened ? 0 : ((appSettings.outVolume || 100) / 100);
+    const effective = Math.min(1, Math.max(0, (volPercent / 100) * masterOut));
     const aud = document.getElementById('aud-' + peerId);
-    if (aud) { aud.muted = isDeafened || volPercent === 0; aud.volume = peerGainNodes[peerId] ? 0.001 : Math.min(1, Math.max(0, effective)); }
-    if (peerGainNodes[peerId]) peerGainNodes[peerId].gainNode.gain.value = isDeafened ? 0 : Math.max(0, effective);
+    if (aud) {
+      aud.muted = isDeafened || volPercent === 0;
+      aud.volume = effective;
+      if (aud.paused && aud.srcObject) aud.play().catch(function () {});
+    }
   }
 
   function updateVoiceControlsUI() {
@@ -2704,7 +2726,17 @@ async function switchServer(roomId) {
     startBackgroundCallPersistence(); renderServerChannels();
 
     return new Promise(function (resolve) {
-      peer = new Peer({ config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } });
+      peer = new Peer({
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+            { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+            { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+          ]
+        }
+      });
       peer.on('open', function (id) {
         myPeerId = id;
         postVoiceState({ inVoice: true, inScreen: inScreen, inCam: inWebcam, peerId: id, voiceChannel: currentVoiceChannel, voiceRoom: activeVoiceRoom }).then(function (d) {
@@ -2732,7 +2764,7 @@ async function switchServer(roomId) {
       await postVoiceState({ inVoice: false, inScreen: false, inCam: false, peerId: myPeerId, voiceRoom: activeVoiceRoom });
       if (rawMicStream) rawMicStream.getTracks().forEach(function (t) { t.stop(); });
       if (peer) peer.destroy();
-      rawMicStream = null; localStream = null; peer = null; myPeerId = null; inVoice = false; isMuted = false; isDeafened = false; activeVoiceRoom = null; activeAudioCalls = {}; peerGainNodes = {};
+      rawMicStream = null; localStream = null; peer = null; myPeerId = null; inVoice = false; isMuted = false; isDeafened = false; activeVoiceRoom = null; activeAudioCalls = {};
       const cBtn = document.getElementById('connect-voice-btn'); if (cBtn) { cBtn.textContent = 'ВОЙТИ'; cBtn.className = 'svd-connect-btn'; }
       document.getElementById('audio-box').innerHTML = ''; document.getElementById('screen-grid').innerHTML = '';
       updateMediaStageVisibility(); stopBackgroundCallPersistence(); renderServerChannels(); return;
@@ -2880,19 +2912,29 @@ async function switchServer(roomId) {
 
   function playStream(id, stream) {
     let a = document.getElementById('aud-' + id);
-    if (!a) { a = document.createElement('audio'); a.id = 'aud-' + id; a.autoplay = true; a.playsInline = true; document.getElementById('audio-box').appendChild(a); }
+    if (!a) {
+      a = document.createElement('audio');
+      a.id = 'aud-' + id;
+      a.autoplay = true;
+      a.playsInline = true;
+      document.getElementById('audio-box').appendChild(a);
+    }
     if (a.srcObject !== stream) a.srcObject = stream;
-    if (appSettings.spkDeviceId && typeof a.setSinkId === 'function') a.setSinkId(appSettings.spkDeviceId).catch(function () {});
-    try {
-      const actx = audioCtx || (audioCtx = new (window.AudioContext || window.webkitAudioContext)());
-      if (actx.state === 'suspended') actx.resume().catch(function () {});
-      if (!peerGainNodes[id]) { const src = actx.createMediaStreamSource(stream), gain = actx.createGain(); src.connect(gain); gain.connect(actx.destination); peerGainNodes[id] = { gainNode: gain }; a.volume = 0.001; }
-    } catch (e) {}
+    if (appSettings.spkDeviceId && typeof a.setSinkId === 'function') {
+      a.setSinkId(appSettings.spkDeviceId).catch(function () {});
+    }
     const member = (lastMembers || []).find(function (u) { return u.peerId === id; });
     applyIndividualPeerVolume(id, member ? member.pid : null);
-    a.play().catch(function () {});
+    a.play().catch(function () {
+      const unlock = function () { a.play().catch(function () {}); document.removeEventListener('click', unlock); };
+      document.addEventListener('click', unlock);
+    });
   }
-  function removeAudio(id) { const a = document.getElementById('aud-' + id); if (a) a.remove(); delete peerGainNodes[id]; }
+
+  function removeAudio(id) {
+    const a = document.getElementById('aud-' + id);
+    if (a) { a.srcObject = null; a.remove(); }
+  }
 
   document.addEventListener('keydown', function (e) {
     if (recordingAction) {
