@@ -477,34 +477,185 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   .cyber-badge.b-set2 { background-image:linear-gradient(90deg,#ff6a00,#fcee09,#00f0ff); color:#04120c; box-shadow:0 0 8px rgba(255,106,0,0.65); }
   .cyber-badge.b-set3 { background-image:linear-gradient(90deg,#ff003c,#ff5500,#ff003c); color:#fff; box-shadow:0 0 8px rgba(255,0,60,0.7); }
 
-  /* === КАРТОЧКА ПРОФИЛЯ: ПРОПОРЦИИ DISCORD + КИБЕРПАНК === */
-  .profile-surface { position:relative; background:#0b0e14; border:2px solid var(--border); border-radius:16px !important; overflow:hidden; transition:0.25s; box-shadow:0 16px 40px rgba(0,0,0,0.85); }
-  #preview-surface, .profile-slide-drawer .profile-surface { width:100% !important; max-width:340px !important; min-height:485px !important; height:auto !important; margin:0 auto !important; display:flex !important; flex-direction:column !important; }
-  .profile-custom-bg { position:relative !important; width:100% !important; height:112px !important; background:linear-gradient(135deg, #101d30 0%, #070b12 100%); background-size:cover !important; background-position:center !important; opacity:1 !important; flex-shrink:0; z-index:1; border-bottom:1px solid rgba(0,240,255,0.22); }
-  .profile-frame-overlay { position:absolute; inset:0 !important; width:100% !important; height:100% !important; border-radius:14px !important; background-image:url('/profile_frames_3sets.jpg'); background-repeat:no-repeat; background-size:300% 100% !important; mix-blend-mode:screen; pointer-events:none; z-index:8 !important; opacity:0; transition:opacity 0.25s; -webkit-mask-image:radial-gradient(ellipse 68% 60% at 50% 56%, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.85) 75%, #000 100%); mask-image:radial-gradient(ellipse 68% 60% at 50% 56%, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.85) 75%, #000 100%); }
-  .profile-surface.theme-set1 .profile-frame-overlay { opacity:1; background-position:0% 0%; }
-  .profile-surface.theme-set2 .profile-frame-overlay { opacity:1; background-position:50% 0%; }
-  .profile-surface.theme-set3 .profile-frame-overlay { opacity:1; background-position:100% 0%; }
-  .profile-surface.theme-set1 { border:2px solid #b829ff !important; box-shadow:0 0 24px rgba(184,41,255,0.45), inset 0 0 16px rgba(0,240,255,0.15); }
-  .profile-surface.theme-set2 { border:2px solid #fcee09 !important; box-shadow:0 0 24px rgba(252,238,9,0.4), inset 0 0 16px rgba(255,42,133,0.15); }
-  .profile-surface.theme-set3 { border:2px solid #ff1e56 !important; box-shadow:0 0 24px rgba(255,30,86,0.45), inset 0 0 16px rgba(255,123,0,0.15); }
+  /* === ПРОФИЛЬ И РАМКИ КАК В DISCORD (ЧИСТЫЙ CSS, ИДЕАЛЬНАЯ ПОСАДКА) === */
+  @keyframes discordBorderGlow { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.25);} }
+  @keyframes discordParticles { 0%{background-position:0 0, 20px 40px;} 100%{background-position:0 -120px, 20px -80px;} }
 
-  .dp-body { padding:0 16px 16px 16px !important; position:relative; z-index:6 !important; flex:1; display:flex; flex-direction:column; gap:8px; background:linear-gradient(180deg, rgba(11,14,20,0.92) 0%, rgba(7,10,16,0.98) 100%); }
-  .cyber-diode-scene { position:relative; width:96px !important; height:96px !important; aspect-ratio:1 / 1 !important; margin:-48px 0 2px 0 !important; display:flex; align-items:center; justify-content:center; flex-shrink:0 !important; overflow:visible; cursor:pointer; }
-  .cds-user-core { position:absolute; left:10% !important; top:10% !important; width:80% !important; height:80% !important; clip-path:var(--hex-regular) !important; background:#070d19; background-size:cover !important; background-position:center !important; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900; color:#fff; z-index:2; filter:drop-shadow(0 0 0 #0b0e14); box-shadow:inset 0 0 14px rgba(0,240,255,0.28); overflow:hidden; }
-  .cds-frame-img { position:absolute; inset:-8% !important; width:116% !important; height:116% !important; aspect-ratio:1 / 1 !important; object-fit:contain !important; mix-blend-mode:screen; pointer-events:none; z-index:4; }
-  .dp-nick-line { display:flex; align-items:center; justify-content:flex-start; gap:7px; flex-wrap:wrap; text-align:left; margin-top:2px; }
-  .dp-nick { font-size:19px; font-weight:900; color:#fff; letter-spacing:0.3px; }
-  .dp-status { font-size:12px; color:var(--brand); text-align:left; margin-top:-4px; margin-bottom:2px; opacity:0.9; }
-  .dp-sec { background:rgba(16, 23, 36, 0.78) !important; border:1px solid rgba(0,240,255,0.16) !important; border-left:2px solid var(--brand) !important; border-radius:8px; padding:8px 11px !important; backdrop-filter:blur(8px); }
-  .dp-sec-title { font-size:9.5px !important; font-weight:800; color:var(--brand); margin-bottom:3px !important; text-transform:uppercase; letter-spacing:0.6px; }
-  .dp-bio { font-size:12px !important; line-height:1.35 !important; color:#dcebf7 !important; white-space:pre-wrap; max-height:54px; overflow-y:auto; }
+  .profile-surface {
+    position:relative;
+    background:#111214;
+    border-radius:16px !important;
+    padding:2px !important;
+    overflow:hidden;
+    box-shadow:0 16px 40px rgba(0,0,0,0.85);
+    transition:0.25s;
+  }
+  #preview-surface, .profile-slide-drawer .profile-surface {
+    width:100% !important;
+    max-width:340px !important;
+    min-height:470px !important;
+    height:auto !important;
+    margin:0 auto !important;
+    display:flex !important;
+    flex-direction:column !important;
+  }
+
+  /* Внешняя градиентная рамка по краю карточки (как в Discord Shop) */
+  .profile-surface.theme-set1 {
+    background:linear-gradient(160deg, #ff2a85, #b829ff, #00f0ff) !important;
+    box-shadow:0 0 26px rgba(184,41,255,0.45);
+  }
+  .profile-surface.theme-set2 {
+    background:linear-gradient(160deg, #fcee09, #ff9900, #ff2a85) !important;
+    box-shadow:0 0 26px rgba(252,238,9,0.38);
+  }
+  .profile-surface.theme-set3 {
+    background:linear-gradient(160deg, #00f0ff, #0066ff, #00ffcc) !important;
+    box-shadow:0 0 26px rgba(0,240,255,0.45);
+  }
+
+  /* Верхний баннер профиля */
+  .profile-custom-bg {
+    position:relative !important;
+    width:100% !important;
+    height:108px !important;
+    border-radius:14px 14px 0 0 !important;
+    background:linear-gradient(135deg, #23273a, #111214);
+    background-size:cover !important;
+    background-position:center !important;
+    flex-shrink:0;
+    z-index:1;
+  }
+
+  /* Полупрозрачный анимированный эффект по краям и вверху (как в Discord) */
+  .profile-frame-overlay {
+    position:absolute;
+    inset:2px !important;
+    border-radius:14px !important;
+    pointer-events:none;
+    z-index:8 !important;
+    opacity:0;
+    transition:opacity 0.25s;
+  }
+  .profile-surface.theme-set1 .profile-frame-overlay {
+    opacity:1;
+    background-image:
+      radial-gradient(2.5px 2.5px at 18% 12%, #ff55b8 50%, transparent 100%),
+      radial-gradient(3px 3px at 82% 18%, #00f0ff 50%, transparent 100%),
+      radial-gradient(2px 2px at 45% 8%, #fff 50%, transparent 100%),
+      radial-gradient(2.5px 2.5px at 90% 65%, #b829ff 50%, transparent 100%),
+      linear-gradient(180deg, rgba(184,41,255,0.22) 0%, transparent 38%, rgba(0,240,255,0.12) 100%);
+    animation:discordParticles 9s linear infinite;
+  }
+  .profile-surface.theme-set2 .profile-frame-overlay {
+    opacity:1;
+    background-image:
+      radial-gradient(2.5px 2.5px at 15% 10%, #fff3a1 50%, transparent 100%),
+      radial-gradient(3px 3px at 75% 14%, #fcee09 50%, transparent 100%),
+      radial-gradient(2px 2px at 50% 6%, #ffae00 50%, transparent 100%),
+      radial-gradient(2px 2px at 88% 72%, #fcee09 50%, transparent 100%),
+      linear-gradient(180deg, rgba(252,238,9,0.2) 0%, transparent 36%, rgba(255,153,0,0.12) 100%);
+    animation:discordParticles 8s linear infinite;
+  }
+  .profile-surface.theme-set3 .profile-frame-overlay {
+    opacity:1;
+    background-image:
+      radial-gradient(3px 3px at 22% 15%, #7ef9ff 50%, transparent 100%),
+      radial-gradient(4px 4px at 80% 22%, rgba(0,240,255,0.75) 45%, transparent 100%),
+      radial-gradient(2px 2px at 60% 10%, #fff 50%, transparent 100%),
+      radial-gradient(3px 3px at 12% 75%, #00f0ff 50%, transparent 100%),
+      linear-gradient(180deg, rgba(0,240,255,0.22) 0%, transparent 40%, rgba(0,102,255,0.14) 100%);
+    animation:discordParticles 7s linear infinite;
+  }
+
+  /* Внутреннее тело карточки (тёмный фон Discord #111214) */
+  .dp-body {
+    padding:0 16px 16px 16px !important;
+    border-radius:0 0 14px 14px !important;
+    position:relative;
+    z-index:6 !important;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    background:#111214;
+  }
+
+  /* Круглый аватар слева на стыке с баннером + декоративная рамка */
+  .cyber-diode-scene {
+    position:relative;
+    width:92px !important;
+    height:92px !important;
+    aspect-ratio:1 / 1 !important;
+    margin:-46px 0 2px 0 !important;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0 !important;
+    cursor:pointer;
+  }
+  .cds-user-core {
+    position:relative !important;
+    left:auto !important;
+    top:auto !important;
+    width:82px !important;
+    height:82px !important;
+    border-radius:50% !important;
+    clip-path:none !important;
+    background:#1e1f22;
+    background-size:cover !important;
+    background-position:center !important;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    font-weight:900;
+    color:#fff;
+    z-index:2;
+    border:5px solid #111214 !important;
+    box-shadow:none !important;
+    overflow:hidden;
+  }
+  /* Декоративное кольцо-рамка вокруг аватара */
+  .cds-frame-img { display:none !important; }
+  .profile-surface.theme-set1 .cyber-diode-scene::after,
+  .profile-surface.theme-set2 .cyber-diode-scene::after,
+  .profile-surface.theme-set3 .cyber-diode-scene::after {
+    content:'';
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    padding:3px;
+    -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask-composite:exclude;
+    z-index:5;
+    pointer-events:none;
+    animation:discordBorderGlow 2.4s ease-in-out infinite;
+  }
+  .profile-surface.theme-set1 .cyber-diode-scene::after { background:linear-gradient(135deg, #ff2a85, #b829ff, #00f0ff); box-shadow:0 0 14px rgba(184,41,255,0.8); }
+  .profile-surface.theme-set2 .cyber-diode-scene::after { background:linear-gradient(135deg, #fcee09, #ff8800, #ff2a85); box-shadow:0 0 14px rgba(252,238,9,0.8); }
+  .profile-surface.theme-set3 .cyber-diode-scene::after { background:linear-gradient(135deg, #00f0ff, #0088ff, #7ef9ff); box-shadow:0 0 14px rgba(0,240,255,0.85); }
+
+  /* Ник, статус и внутренние блоки (как в Discord) */
+  .dp-nick-line { display:flex; align-items:center; justify-content:flex-start; gap:7px; flex-wrap:wrap; text-align:left; }
+  .dp-nick { font-size:20px; font-weight:800; color:#f2f3f5; letter-spacing:0.2px; }
+  .dp-status { font-size:12.5px; color:#b5bac1; text-align:left; margin-top:-6px; }
+
+  .dp-sec {
+    background:#1e1f22 !important;
+    border:1px solid rgba(255,255,255,0.06) !important;
+    border-radius:10px;
+    padding:10px 12px !important;
+  }
+  .dp-sec-title { font-size:10px !important; font-weight:800; color:#b5bac1; margin-bottom:4px !important; text-transform:uppercase; letter-spacing:0.5px; }
+  .dp-bio { font-size:12.5px !important; line-height:1.4 !important; color:#dbdee1 !important; white-space:pre-wrap; max-height:60px; overflow-y:auto; }
   .dp-tags { display:flex; gap:5px; flex-wrap:wrap; margin-top:3px; }
-  .dp-tag { background:rgba(0,240,255,0.09); border:1px solid rgba(0,240,255,0.28); color:var(--brand); padding:2px 7px; border-radius:4px; font-size:10px; font-weight:700; }
-  .dp-actions-col { display:flex; flex-direction:column; gap:7px; margin-top:auto; padding-top:6px; position:relative; z-index:10 !important; }
-  .status-pill { font-size:9.5px; padding:2px 7px; border-radius:4px; font-weight:800; letter-spacing:0.4px; }
-  .status-pill.on { background:rgba(16,185,129,0.18); color:var(--green); border:1px solid rgba(16,185,129,0.35); }
-  .status-pill.off { background:rgba(255,255,255,0.06); color:var(--text-muted); border:1px solid rgba(255,255,255,0.1); }
+  .dp-tag { background:#2b2d31; border:1px solid rgba(255,255,255,0.08); color:#f2f3f5; padding:2px 8px; border-radius:6px; font-size:10.5px; font-weight:600; }
+  .dp-actions-col { display:flex; flex-direction:column; gap:7px; margin-top:auto; padding-top:4px; position:relative; z-index:10 !important; }
+  .status-pill { font-size:9.5px; padding:2px 7px; border-radius:4px; font-weight:800; }
+  .status-pill.on { background:rgba(35,165,90,0.2); color:#23a55a; }
+  .status-pill.off { background:rgba(255,255,255,0.06); color:#949ba4; }
 
   .ch-edit-btn { opacity:0; background:transparent; border:none; color:var(--brand); font-size:12px; cursor:pointer; padding:2px 4px; margin-left:2px; transition:opacity 0.15s; z-index:4; }
   .ch-btn:hover .ch-edit-btn, .voice-ch-box:hover .ch-edit-btn { opacity:1; }
