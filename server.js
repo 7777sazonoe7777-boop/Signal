@@ -110,7 +110,7 @@ ensureServer('ma-club', 'Мастерская', 'Музыка, творчест�
 if (!rooms[DEFAULT_ROOM]['игровая-комната'].length) {
   rooms[DEFAULT_ROOM]['игровая-комната'].push({
     author: 'СИСТЕМА GEEK', time: '00:00',
-    text: 'Добро пожаловать в GEEK // CYBER.NET! Звук через TURN, анимированные рамки, режим рации (Push-to-Talk) и темы активны.'
+    text: 'Добро пожаловать в GEEK // CYBER.NET! Стабильные звонки (TURN), точный онлайн, анимированные рамки и режим рации активны.'
   });
 }
 
@@ -314,6 +314,9 @@ function restoreClientVault(v) {
     if (!me.avatarImg && v.profile.avatarImg) me.avatarImg = cleanImgData(v.profile.avatarImg);
     if (!me.bannerImg && v.profile.bannerImg) me.bannerImg = cleanImgData(v.profile.bannerImg);
   }
+  if (Array.isArray(v.friends) && !me.friends.length) {
+    me.friends = pidList(v.friends.map(f => typeof f === 'string' ? f : (f && f.pid)));
+  }
   if (Array.isArray(v.servers)) { const so = {}; v.servers.forEach(s => { if (s && s.id) so[s.id] = s; }); applyData({ servers: so }); }
   if (v.messages) applyData({ messages: v.messages });
   scheduleSave();
@@ -481,7 +484,6 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
   .cyber-badge.b-set2 { background-image:linear-gradient(90deg,#ff6a00,#fcee09,#00f0ff); color:#04120c; box-shadow:0 0 8px rgba(255,106,0,0.65); }
   .cyber-badge.b-set3 { background-image:linear-gradient(90deg,#00f0ff,#ff1e56,#00f0ff); color:#fff; box-shadow:0 0 8px rgba(0,240,255,0.7); }
 
-  /* === КАСТОМНЫЕ АНИМИРОВАННЫЕ РАМКИ ПРОФИЛЯ С SVG-ИЛЛЮСТРАЦИЯМИ === */
   .profile-surface { position:relative; background:#111214; border-radius:16px !important; padding:2.5px !important; overflow:hidden; box-shadow:0 16px 40px rgba(0,0,0,0.85); isolation:isolate; }
   #preview-surface, .profile-slide-drawer .profile-surface { width:100% !important; max-width:340px !important; min-height:470px !important; height:auto !important; margin:0 auto !important; display:flex !important; flex-direction:column !important; }
   .profile-surface[class*="theme-set"]::before { content:''; position:absolute; left:50%; top:50%; width:620px; height:620px; z-index:-1; animation:cyberBorderSpin 4.5s linear infinite; pointer-events:none; }
@@ -1581,6 +1583,9 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
     if (!myVerified) return;
     try {
       if (serversList && serversList.length) localVault.servers = serversList.slice(0, 40);
+      if (social && Array.isArray(social.friends) && social.friends.length) {
+        localVault.friends = social.friends.map(function (f) { return f.pid; }).filter(Boolean);
+      }
       if (currentRoom && roomMessagesCache) {
         if (!localVault.messages) localVault.messages = {};
         const rc = {}; Object.keys(roomMessagesCache).forEach(function (ch) { if (roomMessagesCache[ch] && roomMessagesCache[ch].length) rc[ch] = roomMessagesCache[ch].slice(-60); });
@@ -1589,9 +1594,16 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
       localStorage.setItem('cyber_vault_v1', JSON.stringify(localVault));
     } catch (e) {}
   }
+
   async function pushLocalVaultToServer() {
     if (!myVerified) return;
-    try { await fetch('/api/vault-restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: myUid, nick: myNick, profile: myProfile, servers: localVault.servers || [], room: currentRoom, messages: localVault.messages || {} }) }); } catch (e) {}
+    const savedFriends = (social.friends && social.friends.length) ? social.friends.map(function (f) { return f.pid; }) : (localVault.friends || []);
+    try {
+      await fetch('/api/vault-restore', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: myUid, nick: myNick, profile: myProfile, friends: savedFriends, servers: localVault.servers || [], room: currentRoom, messages: localVault.messages || {} })
+      });
+    } catch (e) {}
   }
 
   const CLIENT_SEXUAL_RX = [/порн/i, /секс/i, /эротик/i, /интим/i, /хентай/i, /минет/i, /трах/i, /шлюх/i, /проститут/i, /сиськ/i, /вагин/i, /член/i, /голая/i, /голые/i, /обнажен/i, /porn/i, /nsfw/i, /xxx/i, /hentai/i, /onlyfans/i, /xvideos/i, /pornhub/i, /rule34/i, /nude/i, /boobs/i, /pussy/i, /dick/i];
@@ -2001,8 +2013,9 @@ const HTML_PAGE = String.raw`<!DOCTYPE html>
     const fImg = document.getElementById('user-ava-frame-img'); if (fImg) { if (meta && meta.frameImgUrl) { fImg.src = meta.frameImgUrl; fImg.style.display = 'block'; } else { fImg.style.display = 'none'; } }
     const badgeSlot = document.getElementById('user-bar-badge-slot'); if (badgeSlot) badgeSlot.innerHTML = getBadgeHTML(curSet);
     document.getElementById('user-presence-dot').className = 'hex-status-dot ' + (myProfile.presence || 'online');
+    const PRESENCE_LABELS = { online: 'В сети', idle: 'Не активен', dnd: 'Не беспокоить', invisible: 'Невидимка' };
     const sStat = checkContentViolation(myProfile.customStatus || '').length ? '' : myProfile.customStatus;
-    document.getElementById('user-email-label').textContent = sStat || 'В сети';
+    document.getElementById('user-email-label').textContent = sStat || PRESENCE_LABELS[myProfile.presence || 'online'] || 'В сети';
     updateFxButtonsUI();
   }
 
@@ -2095,8 +2108,12 @@ async function switchServer(roomId) {
 
   function connectEventStream() {
     if (evtSource) try { evtSource.close(); } catch (e) {}
-    clientId = Math.random().toString(36).substring(2, 10);
     evtSource = new EventSource('/api/events?id=' + clientId + '&uid=' + myUid + '&verified=' + (myVerified ? '1' : '0') + '&room=' + encodeURIComponent(currentRoom) + '&nick=' + encodeURIComponent(myNick));
+    evtSource.onopen = function () {
+      if (inVoice && myPeerId) {
+        postVoiceState({ inVoice: true, inScreen: inScreen, inCam: inWebcam, peerId: myPeerId, voiceChannel: currentVoiceChannel, voiceRoom: activeVoiceRoom });
+      }
+    };
     evtSource.onmessage = function (e) {
       let data; try { data = JSON.parse(e.data); } catch (err) { return; }
       if (data.type === 'server-meta') {
@@ -2753,6 +2770,11 @@ async function switchServer(roomId) {
           call.on('error', function () { removeMediaTile(kind + '-' + call.peer); });
         } else { call.answer(localStream || undefined); bindAudioCallEvents(call.peer, call, n); }
       });
+      peer.on('disconnected', function () {
+        if (inVoice && peer && !peer.destroyed) {
+          setTimeout(function () { if (inVoice && peer && !peer.destroyed) peer.reconnect(); }, 1500);
+        }
+      });
       peer.on('error', function () { resolve(false); });
     });
   }
@@ -3010,6 +3032,11 @@ async function switchServer(roomId) {
 
   document.addEventListener('visibilitychange', function () { if (!document.hidden) connectEventStream(); });
   window.addEventListener('online', function () { connectEventStream(); });
+  window.addEventListener('pagehide', function () {
+    if (myVerified && myUid && navigator.sendBeacon) {
+      navigator.sendBeacon('/api/offline', new Blob([JSON.stringify({ id: clientId, uid: myUid })], { type: 'application/json' }));
+    }
+  });
 
   applyNickUI(); renderKeybindsUI(); applyAppearanceFromStorage(); renderServersRail(); renderServerChannels(); connectEventStream();
   if (!myVerified) openAuthModal(true);
@@ -3104,6 +3131,16 @@ const server = http.createServer(async (req, res) => {
         });
       }
       return sendJson(res, 200, { ok: true, users: memberList(room) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/offline') {
+      const body = await readBody(req), uid = body.uid;
+      if (validUid(uid) && users[uid]) {
+        clients = clients.filter(c => c.id !== body.id);
+        if (!clients.some(c => c.uid === uid)) userLastSeen[uid] = 0;
+        notifyAllRoomsOfUser(uid); notifyFriendsOf(uid);
+      }
+      return sendJson(res, 200, { ok: true });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/server/update') {
@@ -3298,8 +3335,13 @@ const server = http.createServer(async (req, res) => {
 
       req.on('close', () => {
         clients = clients.filter(c => c !== client);
-        if (client.peerId && (client.inCam || client.inScreen || client.inVoice)) broadcast(client.voiceRoom || client.room, 'media-stop', { peerId: client.peerId, kind: 'all' });
-        if (users[uid] && users[uid].verified) { notifyAllRoomsOfUser(uid); notifyFriendsOf(uid); }
+        setTimeout(() => {
+          const stillHere = clients.some(c => c.uid === uid && c.id === client.id);
+          if (!stillHere && client.peerId && (client.inCam || client.inScreen || client.inVoice)) {
+            broadcast(client.voiceRoom || client.room, 'media-stop', { peerId: client.peerId, kind: 'all' });
+          }
+          if (users[uid] && users[uid].verified) { notifyAllRoomsOfUser(uid); notifyFriendsOf(uid); }
+        }, 3000);
       });
       return;
     }
