@@ -5,6 +5,7 @@ const path = require('path');
 
 const PORT = process.env.PORT || 3000;
 const DEFAULT_ROOM = 'cy-4371';
+const PUBLIC_ROOMS = new Set([DEFAULT_ROOM, 'hc-node', 'ma-club']);
 const DEFAULT_TEXT_CHANNELS = ['игровая-комната', 'общий', 'знакомства', 'музыка'];
 const DEFAULT_VOICE_CHANNELS = ['Ночной эфир'];
 const MAX_HISTORY = 500, MAX_CHANNELS = 40, MAX_SERVERS = 100, MAX_MEMBERS = 500, MAX_FRIENDS = 200;
@@ -110,7 +111,7 @@ ensureServer('ma-club', 'Мастерская', 'Музыка, творчест�
 if (!rooms[DEFAULT_ROOM]['игровая-комната'].length) {
   rooms[DEFAULT_ROOM]['игровая-комната'].push({
     author: 'СИСТЕМА GEEK', time: '00:00',
-    text: 'Добро пожаловать в GEEK // CYBER.NET! Стабильные звонки (TURN), точный онлайн, анимированные рамки и режим рации активны.'
+    text: 'Добро пожаловать в GEEK // CYBER.NET! Приватные серверы, самореанимация, стабильные звонки и анимированные рамки активны.'
   });
 }
 
@@ -222,8 +223,11 @@ function applyData(d) {
     if (sm.ownerUid) meta.ownerUid = String(sm.ownerUid);
     if (Array.isArray(sm.roles) && sm.roles.length) meta.roles = sm.roles;
     if (sm.memberRoles && typeof sm.memberRoles === 'object') meta.memberRoles = Object.assign(Object.create(null), sm.memberRoles);
-    if (Array.isArray(sm.textChannels) && sm.textChannels.length) meta.textChannels = sm.textChannels.map(cleanChannelName).filter(Boolean).slice(0, MAX_CHANNELS);
-    if (Array.isArray(sm.voiceChannels) && sm.voiceChannels.length) meta.voiceChannels = sm.voiceChannels.map(v => String(v || '').trim().slice(0, 28)).filter(Boolean).slice(0, MAX_CHANNELS);
+    if (Array.isArray(sm.textChannels) && sm.textChannels.length) meta.textChannels = Array.from(new Set(sm.textChannels.map(cleanChannelName).filter(Boolean))).slice(0, MAX_CHANNELS);
+    if (Array.isArray(sm.voiceChannels) && sm.voiceChannels.length) {
+      const cleanV = sm.voiceChannels.map(v => String(v || '').trim().slice(0, 28)).filter(Boolean);
+      meta.voiceChannels = Array.from(new Set(cleanV)).slice(0, MAX_CHANNELS);
+    }
     meta.textChannels.forEach(ch => { if (!rooms[r][ch]) rooms[r][ch] = []; });
   });
   Object.keys(d.users || {}).forEach(uid => {
@@ -377,7 +381,23 @@ function sendSocial(uid) {
 
 const notifyFriendsOf = uid => { if (users[uid]) users[uid].friends.forEach(p => { if (pidToUid[p]) sendSocial(pidToUid[p]); }); };
 const broadcast = (r, type, payload) => { const d = 'data: ' + JSON.stringify({ type, payload }) + '\n\n'; clients.forEach(c => { if (c.room === r) { try { c.res.write(d); } catch (e) {} } }); };
-const broadcastAll = (type, payload) => { const d = 'data: ' + JSON.stringify({ type, payload }) + '\n\n'; clients.forEach(c => { try { c.res.write(d); } catch (e) {} }); };
+
+function visibleServersFor(uid, activeRoom) {
+  const u = validUid(uid) ? users[uid] : null;
+  const allowed = new Set(PUBLIC_ROOMS);
+  if (activeRoom && serversMeta[activeRoom]) allowed.add(activeRoom);
+  if (u && Array.isArray(u.servers)) u.servers.forEach(r => allowed.add(r));
+  return Object.values(serversMeta).filter(s => allowed.has(s.id) || (uid && s.ownerUid === uid));
+}
+
+function broadcastServers() {
+  clients.forEach(c => {
+    try {
+      const list = visibleServersFor(c.uid, c.room);
+      c.res.write('data: ' + JSON.stringify({ type: 'servers', payload: { list } }) + '\n\n');
+    } catch (e) {}
+  });
+}
 
 function memberList(room) {
   const r = safeRoom(room), voiceMap = new Map();
@@ -409,7 +429,6 @@ function memberList(room) {
 
 const broadcastUsers = r => broadcast(r, 'users', memberList(r));
 const notifyAllRoomsOfUser = uid => Object.keys(members).forEach(r => { if (members[r] && members[r].includes(uid)) broadcastUsers(r); });
-const broadcastServers = () => broadcastAll('servers', { list: Object.values(serversMeta) });
 
 setInterval(() => {
   clients.forEach(c => {
@@ -3030,6 +3049,31 @@ async function switchServer(roomId) {
     } catch (e) {}
   }, 8000);
 
+  // === САМОРЕАНИМАЦИЯ КЛИЕНТА ПРИ СБОЯХ И ОБРЫВАХ ===
+  let failedPings = 0;
+  window.addEventListener('error', function (ev) { console.warn('🛡️ [UI-HEAL] Ошибка интерфейса:', ev.message); });
+  window.addEventListener('unhandledrejection', function (ev) { console.warn('🛡️ [UI-HEAL] Сбой сети/промиса:', ev.reason); });
+
+  setInterval(async function () {
+    try {
+      const r = await fetch('/healthz', { cache: 'no-store' });
+      if (r.ok) {
+        if (failedPings >= 2) {
+          failedPings = 0;
+          connectEventStream();
+          if (inVoice && peer && peer.disconnected) peer.reconnect();
+        }
+        failedPings = 0;
+      } else { failedPings++; }
+    } catch (e) {
+      failedPings++;
+      if (failedPings === 2) {
+        const stEl = document.getElementById('banner-desc');
+        if (stEl) stEl.textContent = '🔄 ПЕРЕПОДКЛЮЧЕНИЕ К СЕРВЕРУ...';
+      }
+    }
+  }, 4000);
+
   document.addEventListener('visibilitychange', function () { if (!document.hidden) connectEventStream(); });
   window.addEventListener('online', function () { connectEventStream(); });
   window.addEventListener('pagehide', function () {
@@ -3150,7 +3194,7 @@ const server = http.createServer(async (req, res) => {
       if (body.name) meta.name = String(body.name).trim().slice(0, 28) || meta.name;
       if (body.desc !== undefined) meta.desc = String(body.desc).trim().slice(0, 80);
       if (body.icon) meta.icon = String(body.icon).trim().toUpperCase().slice(0, 3) || meta.icon;
-      scheduleSave(room); broadcastServers();
+      scheduleSave(room); saveNow(); broadcastServers();
       return sendJson(res, 200, { ok: true, current: meta });
     }
 
@@ -3164,13 +3208,13 @@ const server = http.createServer(async (req, res) => {
         const idx = meta.textChannels.indexOf(oldName); if (idx === -1) return sendJson(res, 404, { error: 'Канал не найден' });
         if (meta.textChannels.includes(newName)) return sendJson(res, 400, { error: 'Такое имя уже занято' });
         meta.textChannels[idx] = newName; rooms[room][newName] = rooms[room][oldName] || []; delete rooms[room][oldName];
-        scheduleSave(room); broadcastServers(); return sendJson(res, 200, { ok: true, newName });
+        scheduleSave(room); saveNow(); broadcastServers(); return sendJson(res, 200, { ok: true, newName });
       } else {
         const newName = String(body.newName || '').trim().slice(0, 28); if (!newName) return sendJson(res, 400, { error: 'Введите новое имя' });
         const idx = meta.voiceChannels.indexOf(oldName); if (idx === -1) return sendJson(res, 404, { error: 'Канал не найден' });
         meta.voiceChannels[idx] = newName;
         clients.forEach(c => { if ((c.voiceRoom || c.room) === room && c.voiceChannel === oldName) c.voiceChannel = newName; });
-        scheduleSave(room); broadcastServers(); broadcastUsers(room); return sendJson(res, 200, { ok: true, newName });
+        scheduleSave(room); saveNow(); broadcastServers(); broadcastUsers(room); return sendJson(res, 200, { ok: true, newName });
       }
     }
 
@@ -3188,7 +3232,7 @@ const server = http.createServer(async (req, res) => {
         meta.voiceChannels.splice(idx, 1);
         clients.forEach(c => { if ((c.voiceRoom || c.room) === room && c.voiceChannel === name) c.voiceChannel = meta.voiceChannels[0]; });
       }
-      scheduleSave(room); broadcastServers(); broadcastUsers(room);
+      scheduleSave(room); saveNow(); broadcastServers(); broadcastUsers(room);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -3202,7 +3246,7 @@ const server = http.createServer(async (req, res) => {
       const ex = meta.roles.find(x => x.id === rId);
       if (ex) { ex.name = rName; ex.color = rColor; if (ex.id !== 'admin') ex.perms = perms; }
       else { meta.roles.push({ id: rId, name: rName, color: rColor, perms }); }
-      scheduleSave(room); broadcastServers();
+      scheduleSave(room); saveNow(); broadcastServers();
       return sendJson(res, 200, { ok: true, roles: meta.roles });
     }
 
@@ -3215,7 +3259,7 @@ const server = http.createServer(async (req, res) => {
       if (body.assign) { if (!cur.includes(roleId)) cur.push(roleId); }
       else { const i = cur.indexOf(roleId); if (i >= 0) cur.splice(i, 1); }
       meta.memberRoles[targetPid] = cur;
-      scheduleSave(room); broadcastServers(); broadcastUsers(room);
+      scheduleSave(room); saveNow(); broadcastServers(); broadcastUsers(room);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -3281,7 +3325,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req), uid = body.uid, pass = String(body.password || '');
       if (!validUid(uid) || !users[uid] || !users[uid].verified) return sendJson(res, 400, { error: 'Не авторизован' });
       if (pass.length < 4) return sendJson(res, 400, { error: 'Пароль от 4 символов' });
-      users[uid].passHash = hashPassword(pass); nickToUid[users[uid].nick.toLowerCase()] = uid; scheduleSave();
+      users[uid].passHash = hashPassword(pass); nickToUid[users[uid].nick.toLowerCase()] = uid; scheduleSave(); saveNow();
       return sendJson(res, 200, { ok: true });
     }
 
@@ -3299,7 +3343,7 @@ const server = http.createServer(async (req, res) => {
       const u = mergeAccount(prevUid, finalUid, cleanNick(body.nick || tgInfo.firstName || 'Странник'), tgInfo.tgId, tgInfo.username, '');
       touchUser(finalUid, room);
       clients.forEach(x => { if (x.id === body.id || x.uid === prevUid || x.uid === finalUid) { x.uid = finalUid; x.nick = u.nick; } });
-      scheduleSave(room); notifyAllRoomsOfUser(finalUid); notifyFriendsOf(finalUid); sendSocial(finalUid);
+      scheduleSave(room); saveNow(); notifyAllRoomsOfUser(finalUid); notifyFriendsOf(finalUid); sendSocial(finalUid);
       return sendJson(res, 200, { ok: true, verified: true, uid: finalUid, pid: u.pid, nick: u.nick, profile: publicProfileOf(finalUid) });
     }
 
@@ -3311,7 +3355,7 @@ const server = http.createServer(async (req, res) => {
       const u = mergeAccount(prevUid, finalUid, cleanNick(body.nick || entry.firstName || 'Странник'), entry.tgId, entry.username, '');
       touchUser(finalUid, room);
       clients.forEach(x => { if (x.id === body.id || x.uid === prevUid || x.uid === finalUid) { x.uid = finalUid; x.nick = u.nick; } });
-      scheduleSave(room); notifyAllRoomsOfUser(finalUid); notifyFriendsOf(finalUid); sendSocial(finalUid);
+      scheduleSave(room); saveNow(); notifyAllRoomsOfUser(finalUid); notifyFriendsOf(finalUid); sendSocial(finalUid);
       return sendJson(res, 200, { ok: true, verified: true, uid: finalUid, pid: u.pid, nick: u.nick, profile: publicProfileOf(finalUid) });
     }
 
@@ -3329,7 +3373,7 @@ const server = http.createServer(async (req, res) => {
       const client = { id, uid, room, voiceRoom: null, nick: clientNick, inVoice: false, inScreen: false, inCam: false, peerId: null, voiceChannel: null, res };
       clients.push(client);
 
-      res.write('data: ' + JSON.stringify({ type: 'server-meta', payload: { current: meta, list: Object.values(serversMeta), messagesByChannel: getRoom(room) } }) + '\n\n');
+      res.write('data: ' + JSON.stringify({ type: 'server-meta', payload: { current: meta, list: visibleServersFor(uid, room), messagesByChannel: getRoom(room) } }) + '\n\n');
       res.write('data: ' + JSON.stringify({ type: 'users', payload: memberList(room) }) + '\n\n');
       if (isVer) { notifyAllRoomsOfUser(uid); sendSocial(uid); notifyFriendsOf(uid); }
 
@@ -3353,7 +3397,7 @@ const server = http.createServer(async (req, res) => {
       let oldRoom = null;
       clients.forEach(c => { if (c.id === body.id || c.uid === uid) { oldRoom = c.room; c.room = newRoom; } });
       if (oldRoom && oldRoom !== newRoom) broadcastUsers(oldRoom); broadcastUsers(newRoom);
-      return sendJson(res, 200, { ok: true, current: meta, list: Object.values(serversMeta), messagesByChannel: getRoom(newRoom), users: memberList(newRoom) });
+      return sendJson(res, 200, { ok: true, current: meta, list: visibleServersFor(uid, newRoom), messagesByChannel: getRoom(newRoom), users: memberList(newRoom) });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/profile') {
@@ -3390,14 +3434,14 @@ const server = http.createServer(async (req, res) => {
         else if (!verifyPassword(pass, users[exUid].passHash)) return sendJson(res, 400, { error: 'Неверный пароль от аккаунта ' + users[exUid].nick + '!' });
         const u = mergeAccount(prevUid, exUid, users[exUid].nick, '', '', ''); touchUser(exUid, room);
         clients.forEach(x => { if (x.id === body.id) { x.uid = exUid; x.nick = u.nick; } });
-        scheduleSave(room); notifyAllRoomsOfUser(exUid); notifyFriendsOf(exUid); sendSocial(exUid);
+        scheduleSave(room); saveNow(); notifyAllRoomsOfUser(exUid); notifyFriendsOf(exUid); sendSocial(exUid);
         return sendJson(res, 200, { ok: true, uid: exUid, pid: u.pid, nick: u.nick, profile: publicProfileOf(exUid) });
       }
 
       const finalUid = crypto.createHash('sha256').update('signal-acc:' + nick.toLowerCase()).digest('hex').slice(0, 32);
       const u = mergeAccount(prevUid, finalUid, nick, '', '', hashPassword(pass)); touchUser(finalUid, room);
       clients.forEach(x => { if (x.id === body.id) { x.uid = finalUid; x.nick = u.nick; } });
-      scheduleSave(room); notifyAllRoomsOfUser(finalUid); notifyFriendsOf(finalUid); sendSocial(finalUid);
+      scheduleSave(room); saveNow(); notifyAllRoomsOfUser(finalUid); notifyFriendsOf(finalUid); sendSocial(finalUid);
       return sendJson(res, 200, { ok: true, uid: finalUid, pid: u.pid, nick: u.nick, profile: publicProfileOf(finalUid) });
     }
 
@@ -3407,8 +3451,8 @@ const server = http.createServer(async (req, res) => {
       if (!name) return sendJson(res, 400, { error: 'Введите название сервера!' });
       const newId = 'cy-' + crypto.randomBytes(2).toString('hex'), meta = ensureServer(newId, name, String(body.desc || '').trim().slice(0, 80), '', uid);
       meta.memberRoles[u.pid] = ['admin']; addMember(newId, uid);
-      rooms[newId]['игровая-комната'].push({ author: 'СИСТЕМА GEEK', time: '00:00', text: 'Сервер «' + name + '» создан!' });
-      scheduleSave(newId); broadcastServers(); return sendJson(res, 200, { ok: true, serverId: newId });
+      rooms[newId]['игровая-комната'].push({ author: 'СИСТЕМА GEEK', time: '00:00', text: 'Сервер «' + name + '» создан! Приглашайте друзей по ссылке.' });
+      scheduleSave(newId); saveNow(); broadcastServers(); return sendJson(res, 200, { ok: true, serverId: newId });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/channel/create') {
@@ -3420,11 +3464,11 @@ const server = http.createServer(async (req, res) => {
       if (type === 'text') {
         const ch = cleanChannelName(body.name).toLowerCase(); if (!ch) return sendJson(res, 400, { error: 'Неверное имя!' });
         if (!meta.textChannels.includes(ch)) meta.textChannels.push(ch); if (!rooms[room][ch]) rooms[room][ch] = [];
-        scheduleSave(room); broadcastServers(); return sendJson(res, 200, { ok: true, channel: ch });
+        scheduleSave(room); saveNow(); broadcastServers(); return sendJson(res, 200, { ok: true, channel: ch });
       } else {
         const vch = String(body.name || '').trim().slice(0, 28); if (!vch) return sendJson(res, 400, { error: 'Введите имя!' });
         if (!meta.voiceChannels.includes(vch)) meta.voiceChannels.push(vch);
-        scheduleSave(room); broadcastServers(); return sendJson(res, 200, { ok: true, channel: vch });
+        scheduleSave(room); saveNow(); broadcastServers(); return sendJson(res, 200, { ok: true, channel: vch });
       }
     }
 
@@ -3450,7 +3494,7 @@ const server = http.createServer(async (req, res) => {
       else if (act === 'accept') { rm(me.incoming, target.pid); rm(target.outgoing, me.pid); if (!me.friends.includes(target.pid)) me.friends.push(target.pid); if (!target.friends.includes(me.pid)) target.friends.push(me.pid); }
       else if (act === 'decline') { rm(me.incoming, target.pid); rm(target.outgoing, me.pid); }
       else if (act === 'remove') { rm(me.friends, target.pid); rm(target.friends, me.pid); }
-      scheduleSave(); sendSocial(uid); sendSocial(tUid); notifyAllRoomsOfUser(uid);
+      scheduleSave(); saveNow(); sendSocial(uid); sendSocial(tUid); notifyAllRoomsOfUser(uid);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -3481,6 +3525,21 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.on('error', err => console.error('Ошибка сервера:', err));
+
+// === САМОРЕАНИМАЦИЯ СЕРВЕРА ===
+process.on('uncaughtException', (err) => {
+  console.error('🛡️ [AUTO-HEAL] Перехвачена критическая ошибка:', err && err.message ? err.message : err);
+  try { saveNow(); } catch (e) {}
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('🛡️ [AUTO-HEAL] Перехвачен сбой Promise:', reason);
+});
+
+setInterval(() => {
+  clients = clients.filter(c => c && c.res && !c.res.writableEnded && !c.res.destroyed);
+  ensureServer(DEFAULT_ROOM, 'Ночной клуб', 'Игры, идеи и разговоры после полуночи', 'НК');
+}, 30000);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('⚡ СЕРВЕР GEEK ЗАПУЩЕН НА ПОРТУ ' + PORT);
